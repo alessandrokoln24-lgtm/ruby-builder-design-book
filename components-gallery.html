@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<title>Ruby Builder Components Gallery · v1.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="stylesheet" href="tokens.css"/>
+<style>
+@font-face { font-family: 'Pretendard'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts/PretendardVariable.ttf') format('truetype-variations'), url('fonts/PretendardVariable.ttf') format('truetype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 400; src: url('fonts/Pretendard-Regular.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 500; src: url('fonts/Pretendard-Medium.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; src: url('fonts/Pretendard-SemiBold.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700; src: url('fonts/Pretendard-Bold.otf') format('opentype'); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: #FAFAFB; color: #1A1A1F; line-height: 1.6; }
+a { color: var(--rb-purple, #5B4EA8); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; background: #F0EFF4; padding: 1px 6px; border-radius: 3px; color: #5B4EA8; }
+pre { background: #1A1A1F; color: #E6E6EA; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 12px; line-height: 1.6; font-family: ui-monospace, monospace; }
+pre code { background: transparent; color: inherit; padding: 0; }
+
+/* ======= Layout ======= */
+.shell { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+.shell--wide { max-width: 1400px; }
+
+header.page { padding: 32px 0 24px; border-bottom: 1px solid #E6E4EE; margin-bottom: 32px; }
+header.page h1 { margin: 0 0 8px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+header.page p { margin: 0; color: #6E6E73; font-size: 15px; }
+header.page .meta { margin-top: 12px; display: flex; gap: 12px; font-size: 12px; color: #999; }
+header.page .meta span { padding: 2px 10px; border-radius: 10px; background: #F0EFF4; color: #5B4EA8; }
+
+nav.toc { position: sticky; top: 16px; background: #FFFFFF; border: 1px solid #E6E4EE; border-radius: 12px; padding: 16px 20px; margin-bottom: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+nav.toc strong { font-size: 13px; font-weight: 700; color: #5B4EA8; }
+nav.toc ol { margin: 8px 0 0; padding-left: 20px; font-size: 13px; }
+nav.toc li { margin: 4px 0; }
+
+section.gx { padding: 32px 0; border-top: 1px solid #E6E4EE; }
+section.gx:first-of-type { border-top: 0; }
+section.gx h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+section.gx > p.intro { margin: 0 0 24px; color: #6E6E73; font-size: 14px; }
+section.gx h3 { margin: 32px 0 12px; font-size: 17px; font-weight: 600; }
+section.gx h4 { margin: 20px 0 8px; font-size: 14px; font-weight: 600; color: #5B4EA8; }
+
+/* ======= Section 1: Visual States Matrix ======= */
+.states-grid { display: grid; grid-template-columns: 100px repeat(9, 1fr); gap: 1px; background: #E6E4EE; border: 1px solid #E6E4EE; border-radius: 8px; overflow: hidden; }
+.states-grid > div { background: #FFFFFF; padding: 12px 8px; display: flex; align-items: center; justify-content: center; min-height: 64px; font-size: 11px; color: #6E6E73; }
+.states-grid > div.row-label { background: #FAFAFB; font-weight: 600; color: #1A1A1F; font-size: 12px; }
+.states-grid > div.col-label { background: #FAFAFB; font-weight: 600; color: #5B4EA8; font-size: 11px; padding: 8px 4px; min-height: auto; }
+
+/* Demo buttons */
+.demo-btn { padding: 6px 14px; border-radius: 4px; font-size: 12px; font-weight: 500; border: 1px solid transparent; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.demo-btn--primary { background: #5B4EA8; color: white; border-color: #5B4EA8; }
+.demo-btn--primary.s-hover { background: #4A3F92; border-color: #4A3F92; }
+.demo-btn--primary.s-focus { box-shadow: 0 0 0 2px rgba(91,78,168,0.2); }
+.demo-btn--primary.s-active { background: #3A3076; border-color: #3A3076; }
+.demo-btn--primary.s-disabled { background: #A097C2; border-color: #A097C2; cursor: not-allowed; color: rgba(255,255,255,0.85); }
+.demo-btn--primary.s-loading { background: #5B4EA8; opacity: 0.85; cursor: progress; }
+.demo-btn--ghost { background: transparent; color: #5B4EA8; border-color: #E6E4EE; }
+.demo-btn--ghost.s-hover { background: rgba(91,78,168,0.06); border-color: #5B4EA8; }
+.demo-btn--danger { background: #DC2626; color: white; border-color: #DC2626; }
+
+/* Demo tag */
+.demo-tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+.demo-tag--success { background: #DCFCE7; color: #166534; }
+.demo-tag--warning { background: #FEF3C7; color: #92400E; }
+.demo-tag--error   { background: #FEE2E2; color: #991B1B; }
+.demo-tag--info    { background: #DBEAFE; color: #1E40AF; }
+
+/* Demo card */
+.demo-card { background: white; border: 1px solid #E6E4EE; border-radius: 8px; padding: 14px; min-width: 140px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+.demo-card.s-hover { border-color: #5B4EA8; box-shadow: 0 4px 12px rgba(91,78,168,0.12); }
+.demo-card.s-disabled { opacity: 0.5; background: #FAFAFB; }
+.demo-card.s-error { border-color: #DC2626; background: #FEF2F2; }
+.demo-card .demo-card__title { font-size: 11px; color: #6E6E73; margin-bottom: 4px; }
+.demo-card .demo-card__value { font-size: 18px; font-weight: 700; }
+
+/* Demo input */
+.demo-input { padding: 6px 10px; border-radius: 4px; border: 1px solid #E6E4EE; font-size: 12px; font-family: inherit; width: 100%; max-width: 130px; background: white; }
+.demo-input.s-focus { border-color: #5B4EA8; box-shadow: 0 0 0 2px rgba(91,78,168,0.12); outline: 0; }
+.demo-input.s-disabled { background: #F0EFF4; color: #999; cursor: not-allowed; }
+.demo-input.s-error { border-color: #DC2626; box-shadow: 0 0 0 2px rgba(220,38,38,0.12); }
+
+/* Loading spinner */
+.demo-spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Empty state */
+.demo-empty { font-size: 11px; color: #999; font-style: italic; }
+
+/* ======= Section 2: Component Anatomy ======= */
+.anatomy-wrap { background: white; border: 1px solid #E6E4EE; border-radius: 12px; padding: 32px; }
+.anatomy-svg { width: 100%; max-width: 760px; margin: 0 auto; display: block; }
+.anatomy-label { font-size: 11px; color: #6E6E73; }
+.anatomy-token { font-size: 11px; color: #5B4EA8; font-weight: 600; }
+.anatomy-legend { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: #6E6E73; }
+.anatomy-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.anatomy-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+/* ======= Section 3: Pattern Library (Live Demo) ======= */
+.pattern { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+@media (max-width: 900px) { .pattern { grid-template-columns: 1fr; } }
+.pattern__preview { background: white; border: 1px solid #E6E4EE; border-radius: 8px; padding: 24px; display: flex; align-items: center; justify-content: center; min-height: 220px; overflow: auto; }
+.pattern__code { background: #1A1A1F; border-radius: 8px; padding: 16px; overflow: auto; max-height: 480px; }
+.pattern__code pre { margin: 0; padding: 0; background: transparent; }
+
+/* KPI Demo */
+.kpi-grid-demo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; }
+.kpi-card-demo { background: white; border: 1px solid #E6E4EE; border-radius: 8px; padding: 16px 14px; }
+.kpi-card-demo .label { font-size: 11px; color: #6E6E73; margin-bottom: 6px; }
+.kpi-card-demo .value { font-size: 22px; font-weight: 700; color: #1A1A1F; line-height: 1; margin-bottom: 6px; }
+.kpi-card-demo .delta { font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+.kpi-card-demo .delta--up { background: #DCFCE7; color: #166534; }
+.kpi-card-demo .delta--down { background: #FEE2E2; color: #991B1B; }
+
+/* Table demo */
+.table-demo { width: 100%; font-size: 11px; border-collapse: collapse; }
+.table-demo th { text-align: left; padding: 8px 10px; background: #F9FAFB; color: #6E6E73; font-weight: 600; border-bottom: 1px solid #E6E4EE; }
+.table-demo td { padding: 8px 10px; border-bottom: 1px solid #F0EFF4; }
+.table-demo tr:hover td { background: #FAFAFB; }
+
+/* KPI Hero Demo */
+.kpi-hero-demo { background: linear-gradient(135deg, #5B4EA8 0%, #432F92 55%, #3A2779 100%); border-radius: 12px; padding: 20px 22px; color: white; min-width: 240px; position: relative; overflow: hidden; }
+.kpi-hero-demo::before { content: ""; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,0.08); }
+.kpi-hero-demo .label { font-size: 12px; opacity: 0.85; margin-bottom: 8px; position: relative; }
+.kpi-hero-demo .num { font-size: 38px; font-weight: 800; line-height: 1; position: relative; letter-spacing: -0.025em; }
+.kpi-hero-demo .unit { font-size: 14px; opacity: 0.85; }
+
+/* Risk badge demo */
+.risk-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.risk-badge-demo { padding: 3px 12px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Modal demo */
+.modal-demo { background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.12); width: 100%; max-width: 360px; overflow: hidden; }
+.modal-demo__h { padding: 14px 18px; border-bottom: 1px solid #E6E4EE; display: flex; justify-content: space-between; align-items: center; }
+.modal-demo__h h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.modal-demo__body { padding: 16px 18px; font-size: 13px; color: #1A1A1F; }
+.modal-demo__foot { padding: 12px 18px; border-top: 1px solid #E6E4EE; display: flex; gap: 8px; justify-content: flex-end; background: #FAFAFB; }
+
+/* Drawer demo */
+.drawer-demo { background: white; width: 100%; max-width: 280px; height: 280px; box-shadow: -2px 0 8px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
+.drawer-demo__h { padding: 14px 18px; border-bottom: 1px solid #E6E4EE; font-size: 14px; font-weight: 600; }
+.drawer-demo__body { flex: 1; padding: 16px 18px; font-size: 12px; color: #6E6E73; overflow: auto; }
+.drawer-demo__foot { padding: 12px 18px; border-top: 1px solid #E6E4EE; display: flex; gap: 8px; }
+
+/* ======= Section 4: Real Pages ======= */
+.real-page { background: white; border: 1px solid #E6E4EE; border-radius: 12px; overflow: hidden; margin-bottom: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.real-page__h { padding: 18px 24px; border-bottom: 1px solid #E6E4EE; display: flex; justify-content: space-between; align-items: center; }
+.real-page__h h3 { margin: 0; font-size: 17px; }
+.real-page__h .url { font-size: 12px; color: #6E6E73; font-family: ui-monospace, monospace; }
+.real-page__img { display: block; width: 100%; height: auto; }
+.real-page__notes { padding: 18px 24px; background: #FAFAFB; border-top: 1px solid #E6E4EE; font-size: 13px; color: #1A1A1F; line-height: 1.7; }
+.real-page__notes ul { margin: 8px 0 0; padding-left: 20px; }
+.real-page__notes li { margin: 4px 0; }
+.real-page__notes strong { color: #5B4EA8; }
+
+/* Utility text */
+.muted { color: #6E6E73; }
+.h-mt { margin-top: 32px; }
+
+/* Token badge */
+.token-pill { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #F0EFF4; color: #5B4EA8; font-family: ui-monospace, monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<header class="page">
+  <h1>Ruby Builder Components Gallery</h1>
+  <p>Visual states matrix + Component anatomy + Pattern library + Real page references — Claude AI / 디자이너 / 개발자 의 visual baseline SSOT.</p>
+  <div class="meta">
+    <span>v1.0 · 2026-05-15</span>
+    <span>Companion to <a href="index.html" style="color:#5B4EA8">Design Book</a></span>
+    <span><a href="js-block-usage-guide.md" style="color:#5B4EA8">JSBlock Guide v2.0</a></span>
+  </div>
+</header>
+
+<nav class="toc">
+  <strong>📋 Table of Contents</strong>
+  <ol>
+    <li><a href="#sec1">§1. Visual States Matrix</a> — Button / Tag / Card / Input 의 9-state 매트릭스</li>
+    <li><a href="#sec2">§2. Component Anatomy</a> — KPI / Form / Modal / Table 의 SVG 분해도 + 토큰 매핑</li>
+    <li><a href="#sec3">§3. Pattern Library</a> — 7개 표준 패턴 visual + code side-by-side</li>
+    <li><a href="#sec4">§4. Real Page References</a> — 운영 페이지 스크린샷 + 구조 분석</li>
+  </ol>
+</nav>
+
+<!-- ====================================================================== -->
+<!-- §1. Visual States Matrix -->
+<!-- ====================================================================== -->
+<section class="gx" id="sec1">
+  <h2>§1. Visual States Matrix</h2>
+  <p class="intro">컴포넌트마다 사용자 상호작용에 따라 9가지 시각 상태가 존재합니다. Claude AI 가 코드 생성 시 모든 상태를 빠짐없이 구현하도록 본 매트릭스를 visual reference 로 사용하세요.</p>
+
+  <h3>1.1 Button — `.rb-btn-*` 9-state Matrix</h3>
+  <div class="states-grid">
+    <div class="row-label">  </div>
+    <div class="col-label">default</div>
+    <div class="col-label">hover</div>
+    <div class="col-label">focus</div>
+    <div class="col-label">active</div>
+    <div class="col-label">disabled</div>
+    <div class="col-label">loading</div>
+    <div class="col-label">danger</div>
+    <div class="col-label">ghost</div>
+    <div class="col-label">link</div>
+
+    <div class="row-label">primary</div>
+    <div><button class="demo-btn demo-btn--primary">승인</button></div>
+    <div><button class="demo-btn demo-btn--primary s-hover">승인</button></div>
+    <div><button class="demo-btn demo-btn--primary s-focus">승인</button></div>
+    <div><button class="demo-btn demo-btn--primary s-active">승인</button></div>
+    <div><button class="demo-btn demo-btn--primary s-disabled" disabled>승인</button></div>
+    <div><button class="demo-btn demo-btn--primary s-loading"><span class="demo-spinner"></span>처리중</button></div>
+    <div><button class="demo-btn demo-btn--danger">반려</button></div>
+    <div><button class="demo-btn demo-btn--ghost">취소</button></div>
+    <div><a href="#" style="font-size:12px;font-weight:500;color:#5B4EA8;">자세히 →</a></div>
+  </div>
+  <h4>토큰 매핑</h4>
+  <ul style="font-size:13px;color:#6E6E73;line-height:1.8">
+    <li><span class="token-pill">--rb-primary</span> (#5B4EA8) — default 배경</li>
+    <li><span class="token-pill">--rb-primary-hover</span> — hover 배경 (default 보다 8% 어두움)</li>
+    <li><span class="token-pill">--rb-primary-active</span> — active 배경 (default 보다 16% 어두움)</li>
+    <li><span class="token-pill">--rb-purple-soft</span> — disabled 배경 (#A097C2)</li>
+    <li><span class="token-pill">--rb-danger</span> (#DC2626) — danger 배경</li>
+    <li><span class="token-pill">--rb-border-secondary</span> — ghost 테두리</li>
+  </ul>
+
+  <h3>1.2 Tag — `.rb-tag-*` 4-status Matrix</h3>
+  <div style="display: flex; gap: 16px; flex-wrap: wrap; background: white; padding: 24px; border: 1px solid #E6E4EE; border-radius: 8px;">
+    <span class="demo-tag demo-tag--success">정상</span>
+    <span class="demo-tag demo-tag--warning">대기</span>
+    <span class="demo-tag demo-tag--error">잠금</span>
+    <span class="demo-tag demo-tag--info">검토중</span>
+  </div>
+  <h4>토큰 매핑 (WCAG AA — 흰 배경 대비 4.5:1+ PASS)</h4>
+  <table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:8px;">
+    <thead>
+      <tr style="background:#F9FAFB;text-align:left;">
+        <th style="padding:8px 10px;border-bottom:1px solid #E6E4EE;">Status</th>
+        <th style="padding:8px 10px;border-bottom:1px solid #E6E4EE;">Background</th>
+        <th style="padding:8px 10px;border-bottom:1px solid #E6E4EE;">Text</th>
+        <th style="padding:8px 10px;border-bottom:1px solid #E6E4EE;">대비비</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td style="padding:8px 10px;">success</td><td><code>--rb-success-bg</code></td><td><code>--rb-success-text</code></td><td>5.45:1</td></tr>
+      <tr><td style="padding:8px 10px;">warning</td><td><code>--rb-warning-bg</code></td><td><code>--rb-warning-text</code></td><td>4.92:1</td></tr>
+      <tr><td style="padding:8px 10px;">error</td><td><code>--rb-danger-bg</code></td><td><code>--rb-danger-text</code></td><td>6.78:1</td></tr>
+      <tr><td style="padding:8px 10px;">info</td><td><code>--rb-info-bg</code></td><td><code>--rb-info-text</code></td><td>7.13:1</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1.3 Card — `.rb-card` 4-state Matrix</h3>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;background:white;padding:24px;border:1px solid #E6E4EE;border-radius:8px;">
+    <div class="demo-card">
+      <div class="demo-card__title">default</div>
+      <div class="demo-card__value">142</div>
+    </div>
+    <div class="demo-card s-hover">
+      <div class="demo-card__title">hover</div>
+      <div class="demo-card__value">142</div>
+    </div>
+    <div class="demo-card s-disabled">
+      <div class="demo-card__title">disabled</div>
+      <div class="demo-card__value">—</div>
+    </div>
+    <div class="demo-card s-error">
+      <div class="demo-card__title" style="color:#991B1B">error</div>
+      <div class="demo-card__value">!</div>
+    </div>
+  </div>
+
+  <h3>1.4 Input — Form 입력 5-state Matrix</h3>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;background:white;padding:24px;border:1px solid #E6E4EE;border-radius:8px;align-items:flex-start;">
+    <div><div style="font-size:11px;color:#6E6E73;margin-bottom:4px;">default</div><input class="demo-input" placeholder="default" /></div>
+    <div><div style="font-size:11px;color:#6E6E73;margin-bottom:4px;">focus</div><input class="demo-input s-focus" value="입력중..." /></div>
+    <div><div style="font-size:11px;color:#6E6E73;margin-bottom:4px;">filled</div><input class="demo-input" value="홍길동" /></div>
+    <div><div style="font-size:11px;color:#6E6E73;margin-bottom:4px;">disabled</div><input class="demo-input s-disabled" value="잠김" disabled /></div>
+    <div><div style="font-size:11px;color:#6E6E73;margin-bottom:4px;">error</div><input class="demo-input s-error" value="invalid" /></div>
+  </div>
+
+  <h3>1.5 ✨ Empty / Error / Loading 표준 상태</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+    <div style="background:white;border:1px solid #E6E4EE;border-radius:8px;padding:32px 16px;text-align:center;">
+      <div style="font-size:36px;margin-bottom:8px;">📭</div>
+      <div style="font-size:14px;font-weight:600;color:#1A1A1F;margin-bottom:4px;">No Data</div>
+      <div style="font-size:12px;color:#6E6E73;">데이터가 없습니다</div>
+    </div>
+    <div style="background:white;border:1px solid #FECACA;background:#FEF2F2;border-radius:8px;padding:32px 16px;text-align:center;">
+      <div style="font-size:36px;margin-bottom:8px;">⚠</div>
+      <div style="font-size:14px;font-weight:600;color:#991B1B;margin-bottom:4px;">Error</div>
+      <div style="font-size:12px;color:#991B1B;">네트워크 오류가 발생했습니다</div>
+    </div>
+    <div style="background:white;border:1px solid #E6E4EE;border-radius:8px;padding:32px 16px;text-align:center;">
+      <div style="display:inline-block;width:24px;height:24px;border:3px solid #5B4EA8;border-right-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:8px;"></div>
+      <div style="font-size:14px;font-weight:600;color:#1A1A1F;margin-bottom:4px;">Loading</div>
+      <div style="font-size:12px;color:#6E6E73;">데이터를 불러오는 중입니다</div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ====================================================================== -->
+<!-- §2. Component Anatomy SVG -->
+<!-- ====================================================================== -->
+<section class="gx" id="sec2">
+  <h2>§2. Component Anatomy (SVG)</h2>
+  <p class="intro">각 컴포넌트의 padding / margin / spacing 을 SVG 분해도로 시각화. Claude AI 가 var(--rb-sp-*) 토큰을 정확히 어디에 적용해야 하는지 명시.</p>
+
+  <h3>2.1 KPI Card Anatomy</h3>
+  <div class="anatomy-wrap">
+    <svg class="anatomy-svg" viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg">
+      <!-- Outer card -->
+      <rect x="180" y="60" width="400" height="200" rx="12" fill="#FFFFFF" stroke="#5B4EA8" stroke-width="2" stroke-dasharray="4 2"/>
+
+      <!-- Inner padding boundary -->
+      <rect x="200" y="80" width="360" height="160" rx="8" fill="none" stroke="#A097C2" stroke-width="1" stroke-dasharray="2 2"/>
+
+      <!-- Label -->
+      <text x="220" y="110" fill="#6E6E73" font-size="11" font-family="Pretendard">월 활성 회원</text>
+
+      <!-- Value (large) -->
+      <text x="220" y="170" fill="#1A1A1F" font-size="42" font-weight="700" font-family="Pretendard" letter-spacing="-1">142</text>
+
+      <!-- Delta tag -->
+      <rect x="220" y="190" width="64" height="22" rx="3" fill="#DCFCE7"/>
+      <text x="252" y="206" fill="#166534" font-size="11" font-weight="600" text-anchor="middle" font-family="Pretendard">+12% MoM</text>
+
+      <!-- Annotations -->
+      <!-- Padding 20px arrow -->
+      <line x1="180" y1="40" x2="200" y2="40" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <text x="100" y="44" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">padding: var(--rb-sp-5)</text>
+
+      <!-- Border radius -->
+      <line x1="180" y1="60" x2="100" y2="20" stroke="#999" stroke-width="1"/>
+      <text x="40" y="20" fill="#999" font-size="11" font-family="Pretendard">border-radius: 12px</text>
+
+      <!-- Label to value gap -->
+      <line x1="610" y1="100" x2="610" y2="155" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <text x="620" y="135" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">gap: var(--rb-sp-2)</text>
+
+      <!-- Value to delta gap -->
+      <line x1="610" y1="170" x2="610" y2="200" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <text x="620" y="190" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">gap: var(--rb-sp-2)</text>
+
+      <!-- Font tokens -->
+      <text x="320" y="280" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard" text-anchor="middle">label: --rb-fs-xs, --rb-text-tertiary</text>
+      <text x="320" y="300" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard" text-anchor="middle">value: --rb-fs-h1, --rb-fw-bold</text>
+      <text x="320" y="320" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard" text-anchor="middle">delta: --rb-tag-success</text>
+
+      <defs>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#5B4EA8"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="anatomy-legend">
+      <span><span class="dot" style="background:#5B4EA8;"></span>토큰 적용 위치</span>
+      <span><span class="dot" style="background:#A097C2;"></span>내부 padding 경계</span>
+      <span><span class="dot" style="background:#FFFFFF;border:1px solid #999"></span>실제 콘텐츠</span>
+    </div>
+  </div>
+
+  <h3>2.2 Form Anatomy</h3>
+  <div class="anatomy-wrap">
+    <svg class="anatomy-svg" viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg">
+      <!-- Form container -->
+      <rect x="180" y="40" width="400" height="340" rx="8" fill="#FFFFFF" stroke="#5B4EA8" stroke-width="2" stroke-dasharray="4 2"/>
+
+      <!-- Label 1 -->
+      <text x="200" y="80" fill="#1A1A1F" font-size="12" font-weight="500" font-family="Pretendard">회원ID</text>
+      <text x="558" y="80" fill="#DC2626" font-size="12" font-family="Pretendard">*</text>
+      <rect x="200" y="92" width="360" height="32" rx="4" fill="#FFFFFF" stroke="#E6E4EE" stroke-width="1"/>
+      <text x="208" y="113" fill="#999" font-size="12" font-family="Pretendard" font-style="italic">예: M001234</text>
+
+      <!-- Label 2 -->
+      <text x="200" y="160" fill="#1A1A1F" font-size="12" font-weight="500" font-family="Pretendard">이름</text>
+      <rect x="200" y="172" width="360" height="32" rx="4" fill="#FFFFFF" stroke="#5B4EA8" stroke-width="2"/>
+      <text x="208" y="193" fill="#1A1A1F" font-size="12" font-family="Pretendard">홍길동</text>
+
+      <!-- Error field -->
+      <text x="200" y="240" fill="#1A1A1F" font-size="12" font-weight="500" font-family="Pretendard">휴대폰</text>
+      <rect x="200" y="252" width="360" height="32" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+      <text x="208" y="273" fill="#991B1B" font-size="12" font-family="Pretendard">010-invalid</text>
+      <text x="200" y="298" fill="#DC2626" font-size="11" font-family="Pretendard">⚠ 올바른 휴대폰 형식이 아닙니다</text>
+
+      <!-- Buttons -->
+      <rect x="400" y="328" width="68" height="32" rx="4" fill="#FFFFFF" stroke="#E6E4EE"/>
+      <text x="434" y="349" fill="#1A1A1F" font-size="12" text-anchor="middle" font-family="Pretendard">취소</text>
+      <rect x="480" y="328" width="80" height="32" rx="4" fill="#5B4EA8"/>
+      <text x="520" y="349" fill="white" font-size="12" font-weight="600" text-anchor="middle" font-family="Pretendard">저장</text>
+
+      <!-- Annotations -->
+      <line x1="180" y1="80" x2="200" y2="80" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+      <text x="100" y="84" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">padding: --rb-sp-5</text>
+
+      <line x1="610" y1="80" x2="610" y2="124" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+      <text x="620" y="105" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">label-input</text>
+      <text x="620" y="118" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">gap: --rb-sp-2</text>
+
+      <line x1="610" y1="124" x2="610" y2="172" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+      <text x="620" y="150" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">field-field</text>
+      <text x="620" y="163" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">gap: --rb-sp-5</text>
+
+      <line x1="468" y1="320" x2="480" y2="320" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr2)" marker-start="url(#arr2)"/>
+      <text x="400" y="380" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">button gap: --rb-sp-3</text>
+
+      <defs>
+        <marker id="arr2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#5B4EA8"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>2.3 Modal Anatomy</h3>
+  <div class="anatomy-wrap">
+    <svg class="anatomy-svg" viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg">
+      <!-- Modal container -->
+      <rect x="160" y="40" width="440" height="240" rx="12" fill="#FFFFFF" stroke="#5B4EA8" stroke-width="2" stroke-dasharray="4 2"/>
+
+      <!-- Header -->
+      <rect x="160" y="40" width="440" height="48" rx="12" fill="#FFFFFF"/>
+      <line x1="160" y1="88" x2="600" y2="88" stroke="#E6E4EE" stroke-width="1"/>
+      <text x="184" y="72" fill="#1A1A1F" font-size="14" font-weight="600" font-family="Pretendard">회원가입심사 — A0142</text>
+      <text x="572" y="72" fill="#6E6E73" font-size="14" text-anchor="middle" font-family="Pretendard">×</text>
+
+      <!-- Body -->
+      <text x="184" y="120" fill="#1A1A1F" font-size="13" font-family="Pretendard">회원 정보를 검토하고 승인/반려를 결정합니다.</text>
+      <text x="184" y="148" fill="#6E6E73" font-size="12" font-family="Pretendard">신청 시각: 2026-05-15 14:23</text>
+      <text x="184" y="168" fill="#6E6E73" font-size="12" font-family="Pretendard">위험 점수: 65 / 100 (MED)</text>
+
+      <!-- Footer -->
+      <line x1="160" y1="232" x2="600" y2="232" stroke="#E6E4EE" stroke-width="1"/>
+      <rect x="160" y="232" width="440" height="48" rx="12" fill="#FAFAFB"/>
+      <rect x="430" y="244" width="60" height="28" rx="4" fill="#FFFFFF" stroke="#E6E4EE"/>
+      <text x="460" y="262" fill="#1A1A1F" font-size="12" text-anchor="middle" font-family="Pretendard">취소</text>
+      <rect x="502" y="244" width="80" height="28" rx="4" fill="#DC2626"/>
+      <text x="542" y="262" fill="white" font-size="12" font-weight="600" text-anchor="middle" font-family="Pretendard">반려</text>
+
+      <!-- Annotations -->
+      <line x1="100" y1="64" x2="160" y2="64" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr3)" marker-start="url(#arr3)"/>
+      <text x="20" y="68" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">header h: 48px</text>
+
+      <line x1="100" y1="180" x2="160" y2="180" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr3)" marker-start="url(#arr3)"/>
+      <text x="20" y="184" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">body padding:</text>
+      <text x="20" y="200" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">--rb-sp-6 --rb-sp-7</text>
+
+      <line x1="610" y1="64" x2="610" y2="88" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr3)" marker-start="url(#arr3)"/>
+      <text x="620" y="80" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">divider</text>
+
+      <text x="380" y="304" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard" text-anchor="middle">border-radius: 12px · backdrop: rgba(0,0,0,0.45)</text>
+
+      <defs>
+        <marker id="arr3" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#5B4EA8"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>2.4 Table Anatomy</h3>
+  <div class="anatomy-wrap">
+    <svg class="anatomy-svg" viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="80" y="40" width="600" height="200" rx="8" fill="#FFFFFF" stroke="#5B4EA8" stroke-width="2" stroke-dasharray="4 2"/>
+
+      <!-- Header row -->
+      <rect x="80" y="40" width="600" height="40" rx="8" fill="#F9FAFB"/>
+      <line x1="80" y1="80" x2="680" y2="80" stroke="#E6E4EE" stroke-width="1"/>
+      <text x="100" y="64" fill="#6E6E73" font-size="12" font-weight="600" font-family="Pretendard">회원ID</text>
+      <text x="240" y="64" fill="#6E6E73" font-size="12" font-weight="600" font-family="Pretendard">이름</text>
+      <text x="380" y="64" fill="#6E6E73" font-size="12" font-weight="600" font-family="Pretendard">상태</text>
+      <text x="500" y="64" fill="#6E6E73" font-size="12" font-weight="600" font-family="Pretendard">가입일</text>
+
+      <!-- Data rows -->
+      <text x="100" y="106" fill="#1A1A1F" font-size="12" font-family="Pretendard">M001234</text>
+      <text x="240" y="106" fill="#1A1A1F" font-size="12" font-family="Pretendard">홍길동</text>
+      <rect x="380" y="92" width="44" height="20" rx="3" fill="#DCFCE7"/>
+      <text x="402" y="106" fill="#166534" font-size="11" font-weight="500" text-anchor="middle" font-family="Pretendard">정상</text>
+      <text x="500" y="106" fill="#1A1A1F" font-size="12" font-family="Pretendard">2026-05-10</text>
+      <line x1="80" y1="120" x2="680" y2="120" stroke="#F0EFF4" stroke-width="1"/>
+
+      <rect x="80" y="120" width="600" height="40" fill="#FAFAFB"/>
+      <text x="100" y="146" fill="#1A1A1F" font-size="12" font-family="Pretendard">M001235</text>
+      <text x="240" y="146" fill="#1A1A1F" font-size="12" font-family="Pretendard">김철수</text>
+      <rect x="380" y="132" width="44" height="20" rx="3" fill="#FEF3C7"/>
+      <text x="402" y="146" fill="#92400E" font-size="11" font-weight="500" text-anchor="middle" font-family="Pretendard">대기</text>
+      <text x="500" y="146" fill="#1A1A1F" font-size="12" font-family="Pretendard">2026-05-12</text>
+      <line x1="80" y1="160" x2="680" y2="160" stroke="#F0EFF4" stroke-width="1"/>
+
+      <text x="100" y="186" fill="#1A1A1F" font-size="12" font-family="Pretendard">M001236</text>
+      <text x="240" y="186" fill="#1A1A1F" font-size="12" font-family="Pretendard">이영희</text>
+      <rect x="380" y="172" width="44" height="20" rx="3" fill="#FEE2E2"/>
+      <text x="402" y="186" fill="#991B1B" font-size="11" font-weight="500" text-anchor="middle" font-family="Pretendard">잠금</text>
+      <text x="500" y="186" fill="#1A1A1F" font-size="12" font-family="Pretendard">2026-05-14</text>
+
+      <!-- Annotations -->
+      <line x1="80" y1="20" x2="100" y2="40" stroke="#5B4EA8" stroke-width="1"/>
+      <text x="20" y="20" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">header bg:</text>
+      <text x="20" y="34" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">--rb-bg-layout</text>
+
+      <line x1="80" y1="100" x2="60" y2="100" stroke="#5B4EA8" stroke-width="1" marker-end="url(#arr4)" marker-start="url(#arr4)"/>
+      <text x="0" y="104" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard">row h: 40px</text>
+
+      <text x="380" y="260" fill="#5B4EA8" font-size="11" font-weight="600" font-family="Pretendard" text-anchor="middle">cell padding: 8px 12px · row hover: --rb-bg-spotlight · zebra: --rb-bg-layout</text>
+
+      <defs>
+        <marker id="arr4" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#5B4EA8"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+</section>
+
+<!-- ====================================================================== -->
+<!-- §3. Pattern Library -->
+<!-- ====================================================================== -->
+<section class="gx" id="sec3">
+  <h2>§3. Pattern Library — 7개 표준 패턴</h2>
+  <p class="intro">JSBlock 가이드 v2.0 §8 의 7개 작동 검증 패턴을 visual + code 동시 표시. Claude AI 가 "이런 visual 을 만들려면 이 코드" 매핑 100% 학습 가능.</p>
+
+  <!-- Pattern 1: KPI Grid -->
+  <h3>3.1 KPI Grid (4-card)</h3>
+  <div class="pattern">
+    <div class="pattern__preview">
+      <div class="kpi-grid-demo">
+        <div class="kpi-card-demo">
+          <div class="label">월 활성 회원</div>
+          <div class="value">142</div>
+          <span class="delta delta--up">+12%</span>
+        </div>
+        <div class="kpi-card-demo">
+          <div class="label">오늘 승인</div>
+          <div class="value">28</div>
+          <span class="delta delta--up">+5%</span>
+        </div>
+        <div class="kpi-card-demo">
+          <div class="label">오늘 반려</div>
+          <div class="value">3</div>
+          <span class="delta delta--down">-2%</span>
+        </div>
+        <div class="kpi-card-demo">
+          <div class="label">평균 처리시간</div>
+          <div class="value">8<span style="font-size:14px;color:#6E6E73;"> 분</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="pattern__code"><pre><code>function KPIGrid({ data }) {
+  return React.createElement('div', {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(4, 1fr)',
+      gap: 'var(--rb-sp-4)',
+    }
+  }, data.map(function(item, i) {
+    return React.createElement('div', {
+      key: i,
+      className: 'rb-card',
+      style: { padding: 'var(--rb-sp-5)' }
+    },
+      React.createElement('div', {
+        className: 'rb-text-caption',
+        style: { color: 'var(--rb-text-tertiary)' }
+      }, item.label),
+      React.createElement('div', {
+        className: 'rb-text-h1'
+      }, item.value),
+      item.delta &amp;&amp; React.createElement('span', {
+        className: item.delta > 0 ? 'rb-tag-success' : 'rb-tag-error'
+      }, (item.delta > 0 ? '+' : '') + item.delta + '%')
+    );
+  }));
+}</code></pre></div>
+  </div>
+
+  <!-- Pattern 2: Hero KPI Card -->
+  <h3>3.2 Hero KPI Card (gradient + CTA)</h3>
+  <div class="pattern">
+    <div class="pattern__preview">
+      <div class="kpi-hero-demo">
+        <div class="label">심사대기</div>
+        <div><span class="num">8</span><span class="unit"> 건</span></div>
+        <div style="margin-top:12px;font-size:11px;opacity:0.85;">가장 오래된: <strong>2시간 전</strong></div>
+        <button style="margin-top:10px;background:rgba(255,255,255,0.16);color:white;border:1px solid rgba(255,255,255,0.12);padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;">지금 처리하기 →</button>
+      </div>
+    </div>
+    <div class="pattern__code"><pre><code>React.createElement('div', { className: 'rb-kpi-hero' },
+  React.createElement('div', { className: 'rb-kpi-hero__top' },
+    React.createElement('span', { className: 'rb-kpi-hero__label' }, '심사대기'),
+    waitN > 0 &amp;&amp; React.createElement('span', {
+      className: 'rb-kpi-hero__pill'
+    }, '긴급')
+  ),
+  React.createElement('div', { className: 'rb-kpi-hero__value' },
+    React.createElement('span', {
+      className: 'rb-kpi-hero__num'
+    }, waitN),
+    React.createElement('span', {
+      className: 'rb-kpi-hero__unit'
+    }, '건')
+  ),
+  React.createElement('div', { className: 'rb-kpi-hero__bottom' },
+    React.createElement('span', null, '가장 오래된: ',
+      React.createElement('strong', null, ageText)),
+    React.createElement('button', {
+      className: 'rb-kpi-hero__cta',
+      onClick: jumpToPending,
+    }, '지금 처리하기 →')
+  )
+)
+/* CSS — background: linear-gradient(135deg,
+     var(--rb-primary), var(--rb-primary-active)) */</code></pre></div>
+  </div>
+
+  <!-- Pattern 3: Risk Badge -->
+  <h3>3.3 5-Tier Risk Badge (dual coding)</h3>
+  <div class="pattern">
+    <div class="pattern__preview">
+      <div class="risk-row">
+        <span class="risk-badge-demo" style="background:#F0FDF4;color:#166534">○ SAFE</span>
+        <span class="risk-badge-demo" style="background:#FEF9C3;color:#854D0E">△ LOW</span>
+        <span class="risk-badge-demo" style="background:#FED7AA;color:#9A3412">⚠ MED</span>
+        <span class="risk-badge-demo" style="background:#FCA5A5;color:#991B1B">▲ HIGH</span>
+        <span class="risk-badge-demo" style="background:#7F1D1D;color:#FFFFFF">⛔ CRIT</span>
+      </div>
+    </div>
+    <div class="pattern__code"><pre><code>function RiskBadge({ score }) {
+  const riskMap = [
+    { bg: 'var(--rb-risk-1)', text: 'var(--rb-success-text)',
+      icon: '○', label: 'SAFE' },
+    { bg: 'var(--rb-risk-2)', text: 'var(--rb-info-text)',
+      icon: '△', label: 'LOW' },
+    { bg: 'var(--rb-risk-3)', text: 'var(--rb-warning-text)',
+      icon: '⚠', label: 'MED' },
+    { bg: 'var(--rb-risk-4)', text: 'var(--rb-danger-text)',
+      icon: '▲', label: 'HIGH' },
+    { bg: 'var(--rb-risk-5)', text: '#FFFFFF',
+      icon: '⛔', label: 'CRIT' },
+  ];
+  const r = riskMap[Math.max(0, Math.min(4, score - 1))];
+  return React.createElement('span', {
+    style: {
+      background: r.bg, color: r.text,
+      padding: '2px 10px',
+      borderRadius: 'var(--rb-radius-sm)',
+      fontSize: 'var(--rb-fs-xs)',
+      fontWeight: 'var(--rb-fw-semibold)',
+    }
+  }, r.icon + ' ' + r.label);
+}</code></pre></div>
+  </div>
+
+  <!-- Pattern 4: Modal -->
+  <h3>3.4 Modal (with cycling pagination)</h3>
+  <div class="pattern">
+    <div class="pattern__preview" style="background:#1A1A1F22;">
+      <div class="modal-demo">
+        <div class="modal-demo__h">
+          <h4>회원 상세 — M001234</h4>
+          <span style="font-size:12px;color:#6E6E73;cursor:pointer;">×</span>
+        </div>
+        <div class="modal-demo__body">
+          <div style="font-size:12px;color:#6E6E73;margin-bottom:6px;">상태: 대기 · 위험 점수 65/100</div>
+          <div>회원 정보 검토 후 승인 또는 반려를 결정합니다.</div>
+          <div style="margin-top:12px;font-size:11px;color:#6E6E73;">3 / 12</div>
+        </div>
+        <div class="modal-demo__foot">
+          <button class="demo-btn demo-btn--ghost">취소</button>
+          <button class="demo-btn demo-btn--danger">반려</button>
+          <button class="demo-btn demo-btn--primary">승인</button>
+        </div>
+      </div>
+    </div>
+    <div class="pattern__code"><pre><code>function DetailModal({ open, row, onClose, list }) {
+  const [idx, setIdx] = useState(0);
+  const current = list[idx];
+
+  return React.createElement(antd.Modal, {
+    open: open,
+    onCancel: onClose,
+    footer: null,
+    width: 1024,
+    title: React.createElement('div', {
+      style: { display: 'flex', gap: 'var(--rb-sp-3)' }
+    },
+      React.createElement('span', null, '회원 상세 — ' + current.account),
+      React.createElement(antd.Button, {
+        size: 'small',
+        disabled: idx &lt;= 0,
+        onClick: function() { setIdx(idx - 1); }
+      }, '← 이전'),
+      React.createElement(antd.Button, {
+        size: 'small',
+        disabled: idx >= list.length - 1,
+        onClick: function() { setIdx(idx + 1); }
+      }, '다음 →'),
+      React.createElement('span', { style: { marginLeft: 'auto' } },
+        (idx + 1) + ' / ' + list.length)
+    ),
+  }, /* body content */);
+}</code></pre></div>
+  </div>
+
+  <!-- Pattern 5: Drawer -->
+  <h3>3.5 Drawer (Form input)</h3>
+  <div class="pattern">
+    <div class="pattern__preview" style="background:#1A1A1F22;justify-content:flex-end;">
+      <div class="drawer-demo">
+        <div class="drawer-demo__h">메모 입력</div>
+        <div class="drawer-demo__body">
+          <textarea style="width:100%;height:80px;padding:8px;border:1px solid #E6E4EE;border-radius:4px;font-family:inherit;font-size:12px;resize:none;" placeholder="메모 내용..."></textarea>
+        </div>
+        <div class="drawer-demo__foot">
+          <button class="demo-btn demo-btn--ghost">취소</button>
+          <button class="demo-btn demo-btn--primary">저장</button>
+        </div>
+      </div>
+    </div>
+    <div class="pattern__code"><pre><code>function MemoDrawer({ open, onClose, row, onSaved }) {
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  return React.createElement(antd.Drawer, {
+    title: '메모 입력',
+    open: open,
+    onClose: onClose,
+    width: 480,
+    footer: React.createElement('div', {
+      style: {
+        display: 'flex', gap: 'var(--rb-sp-3)',
+        justifyContent: 'flex-end'
+      }
+    },
+      React.createElement(antd.Button, {
+        onClick: onClose
+      }, '취소'),
+      React.createElement(antd.Button, {
+        type: 'primary', loading: saving,
+        onClick: handleSave
+      }, '저장')
+    ),
+  },
+    React.createElement(antd.Input.TextArea, {
+      autoSize: { minRows: 4, maxRows: 12 },
+      placeholder: '메모 내용...',
+      value: text,
+      onChange: function(e) { setText(e.target.value); }
+    })
+  );
+}</code></pre></div>
+  </div>
+
+  <!-- Pattern 6: Table + Filter -->
+  <h3>3.6 Table + Filter Bar (List Page 표준)</h3>
+  <div class="pattern">
+    <div class="pattern__preview" style="flex-direction:column;align-items:stretch;padding:14px;">
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;">
+        <input class="demo-input" placeholder="🔍 회원ID 검색" style="max-width:200px;flex:1;"/>
+        <select style="padding:6px 8px;border:1px solid #E6E4EE;border-radius:4px;font-family:inherit;font-size:12px;">
+          <option>가입유형</option>
+        </select>
+        <select style="padding:6px 8px;border:1px solid #E6E4EE;border-radius:4px;font-family:inherit;font-size:12px;">
+          <option>상태</option>
+        </select>
+        <button class="demo-btn demo-btn--ghost" style="margin-left:auto;">↻ 새로고침</button>
+      </div>
+      <table class="table-demo">
+        <thead><tr><th>회원ID</th><th>이름</th><th>상태</th><th>가입일</th></tr></thead>
+        <tbody>
+          <tr><td>M001234</td><td>홍길동</td><td><span class="demo-tag demo-tag--success">정상</span></td><td>05-10</td></tr>
+          <tr><td>M001235</td><td>김철수</td><td><span class="demo-tag demo-tag--warning">대기</span></td><td>05-12</td></tr>
+          <tr><td>M001236</td><td>이영희</td><td><span class="demo-tag demo-tag--error">잠금</span></td><td>05-14</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pattern__code"><pre><code>function MemberList() {
+  const [list, setList] = useState([]);
+  const [filter, setFilter] = useState({});
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const effectiveFilter = useMemo(() =>
+    Object.assign({}, filter, searchQuery ? {
+      $or: [
+        { account: { $includes: searchQuery } },
+        { phone_num: { $includes: searchQuery } },
+      ]
+    } : {}),
+    [filter, searchQuery]
+  );
+
+  const refresh = useCallback(async () => {
+    const r = await ctx.api.resource('player').list({
+      page, pageSize,
+      filter: effectiveFilter,
+      sort: '-register_ts',
+    });
+    setList(r?.data?.data || []);
+    setTotal(r?.data?.meta?.count || 0);
+  }, [effectiveFilter, page, pageSize]);
+
+  // Filter bar + antd.Table 조립
+  return React.createElement('div', /* ... */);
+}</code></pre></div>
+  </div>
+
+  <!-- Pattern 7: AutoRefresh + CSV Export -->
+  <h3>3.7 AutoRefresh + CSV Export</h3>
+  <div class="pattern">
+    <div class="pattern__preview" style="flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:center;gap:14px;padding:10px 14px;background:white;border:1px solid #E6E4EE;border-radius:8px;">
+        <button class="demo-btn demo-btn--ghost">↻ 새로고침</button>
+        <span style="font-size:11px;color:#6E6E73;">다음 새로고침 <strong style="color:#5B4EA8;">127</strong>초</span>
+        <button class="demo-btn demo-btn--primary" style="margin-left:auto;">⬇ CSV 내보내기</button>
+      </div>
+      <div style="font-size:11px;color:#6E6E73;text-align:center;font-style:italic;">setInterval + ref 패턴 + sandbox-safe Blob</div>
+    </div>
+    <div class="pattern__code"><pre><code>function AutoRefresh({ refresh, intervalSec }) {
+  const [countdown, setCountdown] = useState(intervalSec);
+  const refreshRef = useRef(refresh);
+
+  // ref 패턴 — interval 이 항상 최신 refresh 호출
+  useEffect(() => { refreshRef.current = refresh; }, [refresh]);
+  useEffect(() => { setCountdown(intervalSec); }, [intervalSec]);
+
+  useEffect(() => {
+    if (!intervalSec) return;
+    const id = setInterval(() => {
+      setCountdown(prev => {
+        if (prev &lt;= 1) {
+          try { refreshRef.current(); } catch(_) {}
+          return intervalSec;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [intervalSec]);
+
+  return React.createElement('span', null,
+    '다음 새로고침 ' + countdown + '초');
+}
+
+// CSV Export — sandbox-safe (document.body 직접 X)
+function exportCsv(rows, filename) {
+  const csv = String.fromCharCode(0xFEFF) +
+    [headers, ...rows.map(toRow)].join('\\r\\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  try { ctx.element.appendChild(a); } catch(_) {}
+  a.click();
+  setTimeout(() => { try { a.remove(); } catch(_) {} }, 300);
+}</code></pre></div>
+  </div>
+
+</section>
+
+<!-- ====================================================================== -->
+<!-- §4. Real Page References -->
+<!-- ====================================================================== -->
+<section class="gx" id="sec4">
+  <h2>§4. Real Page References — 운영 페이지</h2>
+  <p class="intro">실제 운영 NocoBase (23.111.14.54:8880) 의 페이지 스크린샷 + 구조 분석. Claude AI 가 "이런 페이지" 의 visual baseline 을 정확히 이해하도록 reference.</p>
+
+  <div class="real-page">
+    <div class="real-page__h">
+      <h3>1. 대시보드</h3>
+      <span class="url">/admin/ig58a5b55jf</span>
+    </div>
+    <img src="screenshots/page-01-dashboard.png" alt="대시보드 스크린샷" class="real-page__img"/>
+    <div class="real-page__notes">
+      <strong>구조 분석</strong>
+      <ul>
+        <li>flowPage type · 콘텐츠 영역 비어있음 (JSBlock 추가 가능 자리)</li>
+        <li>상단: NocoBase 표준 메뉴 바 (Ruby Builder + 대시보드 / 통계 보고서 / 실시간 업무 / 입출금 / 회원관리 / 파트너 관리 / 기록조회 / 웹사이트 설정 / 이벤트 관리 / 알림&메세지 / 관리자 설정)</li>
+        <li>현재 상태: 콘텐츠 없음 (D-031 Phase B bridge 또는 plugin v1.3.0 배포 후 자동 globalStyle cascade 영역)</li>
+        <li><strong>Claude AI 활용</strong>: 신규 페이지 작성 시 이 빈 영역에 KPI / 통계 / 빠른 이동 카드 추가 가능</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="real-page">
+    <div class="real-page__h">
+      <h3>2. 회원가입심사 (JSBlock 실증 예시)</h3>
+      <span class="url">/admin/k8mqn68lqpx/tab/rlnrrddlxsd · JSBlock uid=3570b94033e (158KB, 2,631 lines)</span>
+    </div>
+    <img src="screenshots/page-02-signup-review.png" alt="회원가입심사 스크린샷" class="real-page__img"/>
+    <div class="real-page__notes">
+      <strong>구조 분석 (Claude AI 학습 baseline)</strong>
+      <ul>
+        <li><strong>상단 KPI Row</strong> — 4-column grid: Hero (보라 gradient "심사대기 N건") + 오늘 승인 + 오늘 반려 + 평균 처리시간</li>
+        <li><strong>Filter Bar</strong> — 통합 검색 + 가입유형 / 상태 / 작업자 select + 가입기간 / 처리기간 dropdown + 새로고침 (countdown)</li>
+        <li><strong>Table</strong> — 11 컬럼 (회원ID / 입금정보 / 휴대폰 / 파트너 / 가입유형 / 추천인 / 가입도메인 / 가입·처리 시간 / 거절이유 / 작업자 / 메모 / 상태 / 처리)</li>
+        <li><strong>회원ID 클릭</strong> → 상세 Modal (KPI + Filter + Toolbar + Detail panel + Sidebar + cycling pagination)</li>
+        <li><strong>Detail Modal</strong> — fullscreen / 1280px 기본. 좌측 main + 우측 sidebar (Verdict / AI / Decision / Sim / Pending list / History)</li>
+        <li><strong>패턴 활용</strong>: <code>rbForceInjectGlobalStyle</code> v3.1.6-ctxResource (D-031 Phase B) + <code>injectV2Style</code> + <code>rb-detail-modal-css</code> + ConfigProvider + 11컬럼 Table + cycling Modal</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="real-page">
+    <div class="real-page__h">
+      <h3>3. 회원리스트 (회원관리 메인 탭)</h3>
+      <span class="url">/admin/k8mqn68lqpx/tab/yny3dsrffkc · JSBlock uid=0ab516f2189 (109KB)</span>
+    </div>
+    <img src="screenshots/page-03-member-list.png" alt="회원리스트 스크린샷" class="real-page__img"/>
+    <div class="real-page__notes">
+      <strong>구조 분석</strong>
+      <ul>
+        <li><strong>표준 List Page 패턴</strong> — case-004 v2.2.0 base + D-026/D-027/D-028 통합 핫픽스</li>
+        <li>회원관리 카테고리 안 첫 탭 (회원가입심사 / 회원등급심사 / <strong>회원리스트</strong> / 회원등급설정 / 태그설정 / 양방회원(Vera) / 로그인 기록 / 회원IP / 엑셀 다운로드)</li>
+        <li><strong>player collection</strong> 의 30+ 컬럼 list view (account / guid / status / group / phone_num / level / bank_id / register_ts 등)</li>
+        <li>RGB 액션 — playerLock / playerUnlock / playerResetPassword / playerAssignAgent / playerAdjustWallet 등 (player 도메인 8 actionKey)</li>
+        <li><strong>패턴 활용</strong>: 회원 도메인의 표준 List Page 참조 baseline</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="background:#FEF9C3;border:1px solid #EAB308;border-radius:8px;padding:16px 20px;margin-top:24px;">
+    <strong style="color:#854D0E;">💡 Claude AI 사용 안내</strong>
+    <p style="margin:8px 0 0;font-size:13px;color:#92400E;line-height:1.7;">
+      페이지 신규 작성 시 위 3 페이지의 visual 구조를 reference 로 활용하세요.
+      특히 <strong>회원가입심사</strong> 는 가장 풍부한 패턴 (KPI Hero / Filter / Table / Modal / Sidebar / Cycling pagination) 을 보유 — 새 페이지 디자인 시 가장 참고할 만한 baseline.
+      모든 visual 의 토큰 / spacing / 색상 은 §2 Anatomy 와 §1 States Matrix 에서 정확히 확인 가능합니다.
+    </p>
+  </div>
+
+</section>
+
+<footer style="margin-top:48px;padding-top:24px;border-top:1px solid #E6E4EE;text-align:center;color:#6E6E73;font-size:12px;">
+  <p>Ruby Builder Components Gallery v1.0 · 2026-05-15 · <a href="index.html">Design Book</a> · <a href="js-block-usage-guide.md">JSBlock Guide v2.0</a></p>
+</footer>
+
+</div>
+
+</body>
+</html>
