@@ -807,6 +807,82 @@ section.gx h4 { margin: 20px 0 8px; font-size: 14px; font-weight: 600; color: #5
 }</code></pre></div>
   </div>
 
+  <!-- Pattern 6.1: Table Row Height Variants -->
+  <h3>3.6.1 Table Row Height Variants (v1.2.0 추가)</h3>
+  <p style="margin:0 0 12px 0;font-size:13px;color:#6E6E73;line-height:1.6;">
+    Table · List row 높이 3단. antd <code>controlHeight</code> 와 4pt 정렬. 디폴트 <strong>40px</strong>,
+    운영 dense 화면 (회원리스트 등 30+ rows 가시) 은 <strong>32px</strong>, 터치/모바일 admin 은 <strong>48px</strong>.
+    토큰: <code>--rb-row-h-compact / -default / -comfortable</code>.
+    헬퍼: <code>.rb-table-row{ , --compact, --comfortable}</code>.
+  </p>
+  <div class="pattern">
+    <div class="pattern__preview" style="flex-direction:column;align-items:stretch;padding:14px;gap:18px;">
+
+      <!-- Variant A: compact 32px -->
+      <div>
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#5B4EA8;margin-bottom:6px;">A · compact · 32px · 운영 회원리스트</div>
+        <table class="table-demo">
+          <thead><tr><th>회원ID</th><th>이름</th><th>상태</th><th>가입일</th></tr></thead>
+          <tbody>
+            <tr style="height:32px;"><td>M001234</td><td>홍길동</td><td><span class="demo-tag demo-tag--success">정상</span></td><td>05-10</td></tr>
+            <tr style="height:32px;"><td>M001235</td><td>김철수</td><td><span class="demo-tag demo-tag--warning">대기</span></td><td>05-12</td></tr>
+            <tr style="height:32px;"><td>M001236</td><td>이영희</td><td><span class="demo-tag demo-tag--error">잠금</span></td><td>05-14</td></tr>
+            <tr style="height:32px;"><td>M001237</td><td>박민준</td><td><span class="demo-tag demo-tag--success">정상</span></td><td>05-15</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Variant B: default 40px -->
+      <div>
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#5B4EA8;margin-bottom:6px;">B · default · 40px · 회원가입심사 / 대시보드 · <strong>★ 권장</strong></div>
+        <table class="table-demo">
+          <thead><tr><th>회원ID</th><th>이름</th><th>상태</th><th>가입일</th></tr></thead>
+          <tbody>
+            <tr style="height:40px;"><td>M001234</td><td>홍길동</td><td><span class="demo-tag demo-tag--success">정상</span></td><td>05-10</td></tr>
+            <tr style="height:40px;"><td>M001235</td><td>김철수</td><td><span class="demo-tag demo-tag--warning">대기</span></td><td>05-12</td></tr>
+            <tr style="height:40px;"><td>M001236</td><td>이영희</td><td><span class="demo-tag demo-tag--error">잠금</span></td><td>05-14</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Variant C: comfortable 48px -->
+      <div>
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#5B4EA8;margin-bottom:6px;">C · comfortable · 48px · 터치 / 모바일 admin / WCAG AAA</div>
+        <table class="table-demo">
+          <thead><tr><th>회원ID</th><th>이름</th><th>상태</th><th>가입일</th></tr></thead>
+          <tbody>
+            <tr style="height:48px;"><td>M001234</td><td>홍길동</td><td><span class="demo-tag demo-tag--success">정상</span></td><td>05-10</td></tr>
+            <tr style="height:48px;"><td>M001235</td><td>김철수</td><td><span class="demo-tag demo-tag--warning">대기</span></td><td>05-12</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+    <div class="pattern__code"><pre><code>// Variant 결정 트리 (페이지 build 시 1회 선택)
+//
+//   회원리스트 / 거래 로그 / 30+ rows 가시 운영 화면        → compact (32px)
+//   대시보드 / 회원가입심사 / 일반 admin 페이지 (★ 디폴트)   → default (40px)
+//   터치 기기 / WCAG AAA / 모바일 admin                    → comfortable (48px)
+
+// 패턴 A — antd Table 의 onRow 콜백 (가장 깔끔)
+React.createElement(Table, {
+  dataSource: rows,
+  columns,
+  onRow: () =&gt; ({ className: 'rb-table-row--compact' }),
+  // 또는: 'rb-table-row' (default) / 'rb-table-row--comfortable'
+});
+
+// 패턴 B — JSBlock 직접 td/tr 작성
+React.createElement('tr', { className: 'rb-table-row' }, /* cells */);
+
+// 패턴 C — 토큰 직접 사용 (커스텀 가상화 row 등)
+const rowStyle = { height: 'var(--rb-row-h-default)' };
+
+// 주의: line-height + padding 은 antd 가 controlHeight 기반으로 자동 계산.
+// height 만 지정하면 4pt grid 정렬 유지됨. cell padding 커스텀 필요 시
+// .rb-table-row .ant-table-cell { padding: 4px 12px } 를 namespace 안에서만.</code></pre></div>
+  </div>
+
   <!-- Pattern 7: AutoRefresh + CSV Export -->
   <h3>3.7 AutoRefresh + CSV Export</h3>
   <div class="pattern">

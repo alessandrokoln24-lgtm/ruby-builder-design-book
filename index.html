@@ -1056,6 +1056,20 @@
             <tr><td class="mono">--rb-sp-8</td><td class="mono">40px</td><td><div style="height:4px;background:var(--rb-purple);width:40px;border-radius:2px"></div></td><td>섹션 사이 large · header</td></tr>
           </tbody>
         </table>
+
+        <h3 style="margin-top:32px;margin-bottom:8px;font-size:18px;font-weight:600;letter-spacing:-0.025em">Row heights · Table / List</h3>
+        <p class="sec__sub" style="margin-top:0">Table · List · 가상화 row 높이 3단. antd <code class="mono">controlHeight</code> 와 4pt 정렬. 디폴트 <strong>40px</strong>, 운영 dense 화면은 <strong>32px</strong>, 터치/모바일은 <strong>48px</strong>.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:200px">토큰</th><th style="width:60px">값</th><th style="width:160px">스케일 비교</th><th>전형적 용도</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">--rb-row-h-compact</td><td class="mono">32px</td><td><div style="height:32px;background:var(--rb-purple-light);border:1px solid var(--rb-purple);width:120px;border-radius:2px;display:flex;align-items:center;padding-left:8px;font-size:12px;color:var(--rb-purple-dark)">32 · compact</div></td><td>dense admin — 회원리스트 / 거래 로그 / 30+ rows 가시</td></tr>
+            <tr><td class="mono">--rb-row-h-default</td><td class="mono">40px</td><td><div style="height:40px;background:var(--rb-purple-light);border:1px solid var(--rb-purple);width:120px;border-radius:2px;display:flex;align-items:center;padding-left:8px;font-size:13px;color:var(--rb-purple-dark)">40 · default</div></td><td><strong>권장 디폴트</strong> — 대시보드 / 회원가입심사 / 일반 관리</td></tr>
+            <tr><td class="mono">--rb-row-h-comfortable</td><td class="mono">48px</td><td><div style="height:48px;background:var(--rb-purple-light);border:1px solid var(--rb-purple);width:120px;border-radius:2px;display:flex;align-items:center;padding-left:8px;font-size:14px;color:var(--rb-purple-dark)">48 · comfortable</div></td><td>터치 기기 / WCAG AAA / 모바일 admin</td></tr>
+          </tbody>
+        </table>
+
+        <p class="sec__sub" style="margin-top:16px">헬퍼 클래스: <code class="mono">.rb-table-row</code> (default) · <code class="mono">.rb-table-row--compact</code> · <code class="mono">.rb-table-row--comfortable</code>. antd Table 에는 <code class="mono">onRow={() =&gt; ({ className: 'rb-table-row--compact' })}</code> 패턴.</p>
       </div>
 
       <div class="sec" id="s-1-4">

@@ -407,8 +407,22 @@ React.createElement(Table, {
   dataSource: data,
   loading: loading,
   pagination: { current: page, pageSize, total, onChange: setPage },
+  // ★ Row height variant (v1.2.0) — Design Book §1.3 Row heights 참조.
+  //   변형: 'rb-table-row' (default 40px) / '--compact' (32px) / '--comfortable' (48px)
+  //   결정: 회원리스트 등 30+ rows dense 운영 화면 → --compact / 그 외 → default
+  onRow: () => ({ className: 'rb-table-row' }),
 })
 ```
+
+#### 5.4.1 Table row height variants (v1.2.0 추가)
+
+운영 dense 화면 (30+ rows 가시 / 회원리스트 / 거래 로그) → `rb-table-row--compact` (32px).
+일반 admin (대시보드 / 회원가입심사) → `rb-table-row` (default 40px, **권장**).
+터치 기기 / WCAG AAA / 모바일 admin → `rb-table-row--comfortable` (48px).
+
+토큰 직접 사용 (커스텀 가상화 row): `style={{ height: 'var(--rb-row-h-default)' }}`.
+
+상세: [Design Book §1.3 Row heights](https://alessandrokoln24-lgtm.github.io/ruby-builder-design-book/#s-1-3) + [Components Gallery §3.6.1](https://alessandrokoln24-lgtm.github.io/ruby-builder-design-book/components-gallery.html#sec3).
 
 ### 5.5 React Hooks 표준 사용
 

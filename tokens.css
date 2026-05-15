@@ -143,6 +143,15 @@
   --rb-chart-div-zero:     #F5F5F5;
   --rb-chart-div-pos-soft: #82B1FF;
   --rb-chart-div-pos:      #0040DD;   /* positive max */
+
+  /* === Table / row heights (v1.2.0 추가, 4pt grid, antd controlHeight 일치) ===
+     compact     32px — dense admin (운영자 power user, 30+ rows visible / 회원리스트 / 거래 로그)
+     default     40px — 권장 디폴트 (대시보드, 회원가입심사, 일반 관리 페이지)
+     comfortable 48px — 터치 기기 / WCAG AAA / 모바일 admin
+     ============================================================ */
+  --rb-row-h-compact:     32px;
+  --rb-row-h-default:     40px;
+  --rb-row-h-comfortable: 48px;
 }
 
 /* === Namespaced component classes — v1.0.0 유지 === */
@@ -169,6 +178,21 @@
   align-items: center;
   gap: var(--rb-sp-3);
 }
+
+/* === Table row height helpers (v1.2.0 추가) ===
+   사용 패턴 A — antd Table 의 onRow 콜백:
+     onRow={() => ({ className: 'rb-table-row' })}
+   사용 패턴 B — JSBlock 직접 td/tr:
+     <tr className="rb-table-row">...</tr>
+   variant 가 명시되지 않으면 default 40px. 운영 회원리스트 등 dense 화면은 --compact,
+   터치/모바일 진입점은 --comfortable.
+
+   참고: line-height + padding 은 antd 가 controlHeight 기반으로 자동 계산하므로
+   height 만 지정하면 4pt grid 정렬 유지됨. cell padding 커스텀 필요 시
+   `.rb-table-row .ant-table-cell { padding: ... }` 를 namespace 안에서만 작성. */
+.rb-table-row              { height: var(--rb-row-h-default); }
+.rb-table-row--compact     { height: var(--rb-row-h-compact); }
+.rb-table-row--comfortable { height: var(--rb-row-h-comfortable); }
 
 /* === antd component scope (HB-3 ALLOWED — component-class only) — v1.0.0 유지 === */
 .ant-modal-body { padding: var(--rb-sp-6) !important; }
