@@ -1,0 +1,2126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<title>Ruby Builder Design Book · v1.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+
+<!-- Pretendard 9-weight -->
+<style>
+@font-face { font-family: 'Pretendard'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts/PretendardVariable.ttf') format('truetype-variations'), url('fonts/PretendardVariable.ttf') format('truetype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 300; font-style: normal; font-display: swap; src: url('fonts/Pretendard-Light.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 400; font-style: normal; font-display: swap; src: url('fonts/Pretendard-Regular.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 500; font-style: normal; font-display: swap; src: url('fonts/Pretendard-Medium.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/Pretendard-SemiBold.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/Pretendard-Bold.otf') format('opentype'); }
+@font-face { font-family: 'Pretendard'; font-weight: 800; font-style: normal; font-display: swap; src: url('fonts/Pretendard-ExtraBold.otf') format('opentype'); }
+</style>
+
+<!-- SSOT tokens (single source of truth) -->
+<link rel="stylesheet" href="tokens.css"/>
+
+<!-- Book layout (presentation only) -->
+<style>
+  :root {
+    --book-bg: #FAFAFB;
+    --book-sidebar-w: 280px;
+    --book-content-w: 920px;
+    --book-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+    --book-divider: #E4E4E7;
+    --book-text-faint: #71717A;
+    --book-text-ghost: #A1A1AA;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5714;
+    letter-spacing: -0.01em;
+    color: var(--rb-text-primary);
+    background: var(--book-bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ===== Layout shell ===== */
+  .book {
+    display: grid;
+    grid-template-columns: var(--book-sidebar-w) 1fr;
+    min-height: 100vh;
+  }
+
+  /* ===== Sidebar TOC ===== */
+  .toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border-right: 1px solid var(--book-divider);
+    padding: 32px 0 40px;
+    scrollbar-width: thin;
+  }
+  .toc__brand {
+    padding: 0 24px 20px;
+    border-bottom: 1px solid var(--book-divider);
+    margin-bottom: 16px;
+  }
+  .toc__eyebrow {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--rb-purple);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .toc__title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--rb-text-primary);
+    line-height: 1.3;
+  }
+  .toc__ver {
+    margin-top: 6px;
+    font-family: var(--book-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--book-text-faint);
+  }
+  .toc__group {
+    padding: 0 12px;
+    margin-bottom: 14px;
+  }
+  .toc__group-h {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--book-text-ghost);
+    padding: 6px 12px 4px;
+  }
+  .toc a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--book-text-faint);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+  .toc a:hover { background: var(--rb-surface-2); color: var(--rb-text-primary); }
+  .toc a.is-active {
+    background: var(--rb-purple-light);
+    color: var(--rb-purple-dark);
+    font-weight: 600;
+  }
+  .toc a .num {
+    font-family: var(--book-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--book-text-ghost);
+    min-width: 26px;
+  }
+  .toc a.is-active .num { color: var(--rb-purple); }
+
+  /* ===== Content ===== */
+  .content {
+    max-width: var(--book-content-w);
+    width: 100%;
+    margin: 0 auto;
+    padding: 56px 56px 120px;
+  }
+
+  /* Part separator */
+  .part {
+    margin: 0 0 96px;
+  }
+  .part:first-child { margin-top: 0; }
+  .part__head {
+    margin-bottom: 56px;
+    padding-bottom: 28px;
+    border-bottom: 2px solid var(--rb-text-primary);
+  }
+  .part__num {
+    font-family: var(--book-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rb-purple);
+    margin-bottom: 10px;
+  }
+  .part__title {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--rb-text-primary);
+    line-height: 1.05;
+    margin: 0;
+  }
+  .part__sub {
+    margin: 14px 0 0;
+    font-size: 16px;
+    color: var(--book-text-faint);
+    max-width: 640px;
+    line-height: 1.55;
+  }
+
+  /* Section within a part */
+  .sec {
+    margin-bottom: 72px;
+    scroll-margin-top: 24px;
+  }
+  .sec__head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 8px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--book-divider);
+  }
+  .sec__num {
+    font-family: var(--book-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--book-text-ghost);
+    min-width: 36px;
+  }
+  .sec__title {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--rb-text-primary);
+    margin: 0;
+  }
+  .sec__tag {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--rb-purple-light);
+    color: var(--rb-purple-dark);
+  }
+  .sec__sub {
+    margin: 16px 0 28px;
+    font-size: 14px;
+    color: var(--book-text-faint);
+    max-width: 640px;
+    line-height: 1.6;
+  }
+  .sec__sub code {
+    font-family: var(--book-mono);
+    font-size: 12.5px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: #F5F5F7;
+    color: var(--rb-text-primary);
+  }
+
+  h3.sub {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--rb-text-primary);
+    margin: 32px 0 12px;
+    padding-top: 4px;
+  }
+
+  /* ===== Cover ===== */
+  .cover {
+    min-height: calc(100vh - 64px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 80px 0 40px;
+    margin-bottom: 96px;
+    border-bottom: 1px solid var(--book-divider);
+  }
+  .cover__top { }
+  .cover__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 64px;
+  }
+  .cover__logo {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    background: var(--rb-purple);
+    color: #fff;
+    display: grid; place-items: center;
+    font-family: var(--book-mono);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .cover__brand-t {
+    font-family: var(--book-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--rb-purple);
+  }
+  .cover__brand-s {
+    font-size: 13px;
+    color: var(--book-text-faint);
+    margin-top: 2px;
+  }
+  .cover__title {
+    font-size: 88px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    color: var(--rb-text-primary);
+    margin: 0;
+  }
+  .cover__sub {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--book-text-faint);
+    margin: 20px 0 0;
+    max-width: 600px;
+    line-height: 1.35;
+  }
+  .cover__decisions {
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 720px;
+  }
+  .cover__decision {
+    background: #FFFFFF;
+    border: 1px solid var(--book-divider);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .cover__decision-k {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--book-text-ghost);
+    margin-bottom: 6px;
+  }
+  .cover__decision-v {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rb-text-primary);
+    line-height: 1.4;
+  }
+  .cover__meta {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    padding-top: 32px;
+    border-top: 1px solid var(--book-divider);
+  }
+  .cover__meta-k {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--book-text-ghost);
+    margin-bottom: 4px;
+  }
+  .cover__meta-v {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rb-text-primary);
+  }
+  .cover__meta-v.mono { font-family: var(--book-mono); font-weight: 700; }
+
+  /* ===== Reusable utilities ===== */
+  .mono { font-family: var(--book-mono); }
+  .ghost { color: var(--book-text-ghost); }
+
+  /* Code / token chip */
+  .tok {
+    font-family: var(--book-mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #F5F5F7;
+    color: var(--rb-purple-dark);
+    display: inline-block;
+  }
+  .hex {
+    font-family: var(--book-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--book-text-faint);
+  }
+
+  /* Placeholder card for parts not yet written */
+  .todo-block {
+    background: repeating-linear-gradient(
+      45deg,
+      #F5F5F7,
+      #F5F5F7 10px,
+      #ECECEF 10px,
+      #ECECEF 20px
+    );
+    border: 1px dashed var(--book-text-ghost);
+    border-radius: 14px;
+    padding: 32px;
+    color: var(--book-text-faint);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .todo-block b { color: var(--rb-text-primary); }
+
+  /* ===== Color swatches ===== */
+  .sw-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
+  .sw {
+    background: #FFFFFF;
+    border: 1px solid var(--book-divider);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sw__chip {
+    height: 64px;
+    border-radius: 7px;
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+  .sw__name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rb-text-primary);
+  }
+  .sw__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .sw__tok {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    color: var(--book-text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .sw__hex {
+    font-family: var(--book-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--rb-text-secondary);
+  }
+  .sw__use {
+    font-size: 10.5px;
+    color: var(--book-text-faint);
+    line-height: 1.4;
+  }
+
+  /* Status ramp row (4 stops) */
+  .ramp {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 16px;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid var(--book-divider);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .ramp__lbl-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rb-text-primary);
+  }
+  .ramp__lbl-sub {
+    font-size: 11px;
+    color: var(--book-text-faint);
+    margin-top: 2px;
+  }
+  .ramp__row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .ramp__step {
+    border-radius: 6px;
+    padding: 12px;
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+  .ramp__k {
+    font-family: var(--book-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .ramp__v {
+    font-family: var(--book-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Risk 5-cell bar */
+  .risk-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--book-divider);
+  }
+  .risk-bar__cell {
+    padding: 16px 14px;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .risk-bar__lvl {
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(0,0,0,0.6);
+  }
+  .risk-bar__name {
+    font-size: 15px;
+    font-weight: 700;
+    color: rgba(0,0,0,0.88);
+    line-height: 1.2;
+  }
+  .risk-bar__sp { flex: 1; }
+  .risk-bar__hex {
+    font-family: var(--book-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(0,0,0,0.7);
+  }
+
+  /* Chart palette rows */
+  .chart-row {
+    display: flex;
+    height: 56px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--book-divider);
+    margin-bottom: 8px;
+  }
+  .chart-row__cell {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    padding: 8px;
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.92);
+  }
+  .chart-row__cell.dark { color: rgba(0,0,0,0.7); }
+
+  /* ===== Token reference table ===== */
+  .tok-tbl {
+    width: 100%;
+    background: #FFFFFF;
+    border: 1px solid var(--book-divider);
+    border-radius: 12px;
+    overflow: hidden;
+    border-collapse: collapse;
+  }
+  .tok-tbl th,
+  .tok-tbl td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--book-divider);
+    font-size: 12.5px;
+  }
+  .tok-tbl tr:last-child td { border-bottom: none; }
+  .tok-tbl th {
+    background: var(--rb-surface-2);
+    font-family: var(--book-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--book-text-faint);
+  }
+  .tok-tbl td.mono {
+    font-family: var(--book-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .tok-tbl td.chip-cell {
+    width: 36px;
+    padding-right: 0;
+  }
+  .tok-tbl .ch {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    border: 1px solid rgba(0,0,0,0.06);
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  /* ===== Print ===== */
+  @media print {
+    body { background: #fff; }
+    .toc { display: none; }
+    .book { grid-template-columns: 1fr; }
+    .content { max-width: 100%; padding: 24px 0; }
+    .part { page-break-before: always; }
+    .part:first-child { page-break-before: auto; }
+    .cover { page-break-after: always; min-height: auto; }
+    .sec { page-break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+
+<script type='text/javascript' nonce='Qj5m6/4Jalp+MTE4avomDA==' src='https://claude.ai/9lBP3ZxQugpOwWjluP5_MwzJ8j0461Plqybyo75qgcFWGcGFpGkac760P4KkB0cadSXhFukfnvDF6lWN75aF_2tIgR0Rl0_wNrZwT3HeLxIAjQ0vdZgVNSqw3HIrOSUZxCqxQWIfsLPtIi23tkCrvjqdbLWQabNJzeOEoAStn-0eramNjf4vfiVVrcHtIrCJZMcaOX-hHyu5pc4ZpIUQl-9bEhfTHRBaJlnJZC_kSy29Xbi6YoBtphEB01kze142r71diONzWNI3f6c-fdcBfxZt7dRoHr1Ye8PmZ19Flq9XZQIDVEaXSbkHldAYuizAtJEmwq_hSs2QwQPpFx-fFOR73waBCsTU-6rqXL_0dI1mJ5BGhg2NgcITuUHtkrxs2LFYH6-ryhYaTByd0wpEcpKbZpmDlcNIePMQv0nrGTK8YyLhj-E3uvyjOrDem8uxSn2NOSmPQamFr20Tw9CKsWCVQ6_Likt_lyaKJex85I72UPfo11s-sHs8wSr2jgY_yLIF0resohirJm0y71BRq3iX_ZZ8Zc8WLDCM0w1kp2Nskd3l7nsC9UElr0BkkbnPsX2MFpMR9MwzsDAy7AyIFOjJBdwQ'></script></head>
+<body data-screen-label="Design Book">
+
+<div class="book">
+
+  <!-- ============================= TOC ============================= -->
+  <aside class="toc" id="toc">
+    <div class="toc__brand">
+      <div class="toc__eyebrow">Ruby Builder</div>
+      <div class="toc__title">Design Book</div>
+      <div class="toc__ver">v1.0 · 2026</div>
+    </div>
+
+    <div class="toc__group">
+      <a href="#cover"><span class="num">00</span>표지 · 결정</a>
+    </div>
+
+    <div class="toc__group">
+      <div class="toc__group-h">Part 1 · Foundations</div>
+      <a href="#s-1-1"><span class="num">1.1</span>Color</a>
+      <a href="#s-1-2"><span class="num">1.2</span>Typography</a>
+      <a href="#s-1-3"><span class="num">1.3</span>Spacing · 4pt</a>
+      <a href="#s-1-4"><span class="num">1.4</span>Radius</a>
+      <a href="#s-1-5"><span class="num">1.5</span>Shadow · Elevation</a>
+      <a href="#s-1-6"><span class="num">1.6</span>Motion</a>
+      <a href="#s-1-7"><span class="num">1.7</span>Iconography</a>
+      <a href="#s-1-8"><span class="num">1.8</span>Layout · Grid</a>
+    </div>
+
+    <div class="toc__group">
+      <div class="toc__group-h">Part 2 · Components</div>
+      <a href="#s-2-1"><span class="num">2.1</span>Button</a>
+      <a href="#s-2-2"><span class="num">2.2</span>Badge · Tag</a>
+      <a href="#s-2-3"><span class="num">2.3</span>Card · KPI</a>
+      <a href="#s-2-4"><span class="num">2.4</span>Form · Input</a>
+      <a href="#s-2-5"><span class="num">2.5</span>Table · Pagination</a>
+      <a href="#s-2-6"><span class="num">2.6</span>Modal · Drawer · Toast</a>
+    </div>
+
+    <div class="toc__group">
+      <div class="toc__group-h">Part 3 · Patterns</div>
+      <a href="#s-3-1"><span class="num">3.1</span>Status</a>
+      <a href="#s-3-2"><span class="num">3.2</span>Risk 5단계</a>
+      <a href="#s-3-3"><span class="num">3.3</span>Ranking</a>
+      <a href="#s-3-4"><span class="num">3.4</span>Empty · Error · Loading</a>
+      <a href="#s-3-5"><span class="num">3.5</span>States · Focus</a>
+    </div>
+
+    <div class="toc__group">
+      <div class="toc__group-h">Part 4 · Standards</div>
+      <a href="#s-4-1"><span class="num">4.1</span>A11y · WCAG</a>
+      <a href="#s-4-2"><span class="num">4.2</span>Naming · 토큰 규칙</a>
+      <a href="#s-4-3"><span class="num">4.3</span>HB-3 · NocoBase</a>
+      <a href="#s-4-4"><span class="num">4.4</span>DO · DON'T</a>
+    </div>
+
+    <div class="toc__group">
+      <div class="toc__group-h">Part 5 · Reference</div>
+      <a href="#s-5-1"><span class="num">5.1</span>전체 토큰 표</a>
+      <a href="#s-5-2"><span class="num">5.2</span>Migration map</a>
+      <a href="#s-5-3"><span class="num">5.3</span>결정 히스토리 · ADR</a>
+      <a href="#s-5-4"><span class="num">5.4</span>Glossary</a>
+    </div>
+  </aside>
+
+  <!-- ============================= CONTENT ============================= -->
+  <main class="content">
+
+    <!-- =================== 0. COVER =================== -->
+    <section class="cover" id="cover">
+      <div class="cover__top">
+        <div class="cover__brand">
+          <div class="cover__logo">R</div>
+          <div>
+            <div class="cover__brand-t">Ruby Builder</div>
+            <div class="cover__brand-s">NocoBase 2.0.51 · 게임 회원 관리 어드민</div>
+          </div>
+        </div>
+        <h1 class="cover__title">Design<br/>Book</h1>
+        <p class="cover__sub">Color · Typography · Spacing · Motion · Components — 전체 디자인 시스템을 하나의 정규화된 문서로.</p>
+
+        <div class="cover__decisions">
+          <div class="cover__decision">
+            <div class="cover__decision-k">Q1 · Brand</div>
+            <div class="cover__decision-v">A. Tinted Purple<br/><span class="hex">#5B4EA8 · M3 Deep Purple</span></div>
+          </div>
+          <div class="cover__decision">
+            <div class="cover__decision-k">Q2 · Ranking</div>
+            <div class="cover__decision-v">D. Cool Premium<br/><span class="hex">Indigo · Cyan · Slate</span></div>
+          </div>
+          <div class="cover__decision">
+            <div class="cover__decision-k">Q3 · Status</div>
+            <div class="cover__decision-v">B. iOS System<br/><span class="hex">Apple systemColors</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover__meta">
+        <div>
+          <div class="cover__meta-k">Version</div>
+          <div class="cover__meta-v mono">v1.0.0</div>
+        </div>
+        <div>
+          <div class="cover__meta-k">Tokens SSOT</div>
+          <div class="cover__meta-v mono">tokens.css · 88 토큰</div>
+        </div>
+        <div>
+          <div class="cover__meta-k">Helper class</div>
+          <div class="cover__meta-v mono">.rb-* · 38개</div>
+        </div>
+        <div>
+          <div class="cover__meta-k">Last updated</div>
+          <div class="cover__meta-v">2026-05-15</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PART 1 · FOUNDATIONS =================== -->
+    <section class="part" id="part-1">
+      <header class="part__head">
+        <div class="part__num">Part 1</div>
+        <h2 class="part__title">Foundations</h2>
+        <p class="part__sub">색·서체·간격·곡률·그림자·모션·아이콘·레이아웃 — 모든 컴포넌트가 기대는 8개의 기초 토큰 시스템.</p>
+      </header>
+
+      <div class="sec" id="s-1-1">
+        <div class="sec__head"><span class="sec__num">1.1</span><h2 class="sec__title">Color</h2><span class="sec__tag">88 토큰 중 33</span></div>
+        <p class="sec__sub">Brand · Text · Surface · Border · Status · Risk · Chart 7개 그룹. 흰 배경 위 본문 가독성은 <code>-dark</code> 변형으로, fill 위 글자는 검정 본문(<code>--rb-text-primary</code>) 으로 분기.</p>
+
+        <h3 class="sub">Brand · Deep Purple (M3) — 6 토큰</h3>
+        <div class="sw-grid">
+          <div class="sw">
+            <div class="sw__chip" style="background:#5B4EA8"></div>
+            <div class="sw__name">Purple · main</div>
+            <div class="sw__row"><span class="sw__tok">--rb-purple</span><span class="sw__hex">#5B4EA8</span></div>
+            <div class="sw__use">브랜드 기본 · 버튼 fill</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#7567C9"></div>
+            <div class="sw__name">Purple · hover</div>
+            <div class="sw__row"><span class="sw__tok">--rb-purple-hover</span><span class="sw__hex">#7567C9</span></div>
+            <div class="sw__use">hover 상태</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#4A3E91"></div>
+            <div class="sw__name">Purple · active</div>
+            <div class="sw__row"><span class="sw__tok">--rb-purple-active</span><span class="sw__hex">#4A3E91</span></div>
+            <div class="sw__use">pressed</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#DFDAE8"></div>
+            <div class="sw__name">Purple · light</div>
+            <div class="sw__row"><span class="sw__tok">--rb-purple-light</span><span class="sw__hex">#DFDAE8</span></div>
+            <div class="sw__use">선택 행 · soft tint</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#A097C2"></div>
+            <div class="sw__name">Purple · soft</div>
+            <div class="sw__row"><span class="sw__tok">--rb-purple-soft</span><span class="sw__hex">#A097C2</span></div>
+            <div class="sw__use">disabled fill</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#26215C"></div>
+            <div class="sw__name">Purple · dark</div>
+            <div class="sw__row"><span class="sw__tok">--rb-purple-dark</span><span class="sw__hex">#26215C</span></div>
+            <div class="sw__use">흰 배경 위 강조 텍스트</div>
+          </div>
+        </div>
+
+        <h3 class="sub">Text · rgba 계조 — 4 토큰</h3>
+        <div class="sw-grid">
+          <div class="sw">
+            <div class="sw__chip" style="background:rgba(0,0,0,0.88)"></div>
+            <div class="sw__name">Text · primary</div>
+            <div class="sw__row"><span class="sw__tok">--rb-text-primary</span><span class="sw__hex">88%</span></div>
+            <div class="sw__use">본문 / 강조</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:rgba(0,0,0,0.65)"></div>
+            <div class="sw__name">Text · secondary</div>
+            <div class="sw__row"><span class="sw__tok">--rb-text-secondary</span><span class="sw__hex">65%</span></div>
+            <div class="sw__use">보조 텍스트</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:rgba(0,0,0,0.45)"></div>
+            <div class="sw__name">Text · tertiary</div>
+            <div class="sw__row"><span class="sw__tok">--rb-text-tertiary</span><span class="sw__hex">45%</span></div>
+            <div class="sw__use">label · meta</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:rgba(0,0,0,0.25)"></div>
+            <div class="sw__name">Text · disabled</div>
+            <div class="sw__row"><span class="sw__tok">--rb-text-disabled</span><span class="sw__hex">25%</span></div>
+            <div class="sw__use">비활성 — rgba 라 어떤 배경에도 일관</div>
+          </div>
+        </div>
+
+        <h3 class="sub">Surface · Border — 4 토큰</h3>
+        <div class="sw-grid">
+          <div class="sw">
+            <div class="sw__chip" style="background:#FFFFFF;border-color:#E4E4E7"></div>
+            <div class="sw__name">Surface · 1</div>
+            <div class="sw__row"><span class="sw__tok">--rb-surface-1</span><span class="sw__hex">#FFFFFF</span></div>
+            <div class="sw__use">카드 · 패널 · 모달</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#F8FAFC;border-color:#E4E4E7"></div>
+            <div class="sw__name">Surface · 2</div>
+            <div class="sw__row"><span class="sw__tok">--rb-surface-2</span><span class="sw__hex">#F8FAFC</span></div>
+            <div class="sw__use">테이블 헤더 · 보조 영역</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#F0F0F0"></div>
+            <div class="sw__name">Border · light</div>
+            <div class="sw__row"><span class="sw__tok">--rb-border-light</span><span class="sw__hex">#F0F0F0</span></div>
+            <div class="sw__use">divider · soft 보더</div>
+          </div>
+          <div class="sw">
+            <div class="sw__chip" style="background:#D9D9D9"></div>
+            <div class="sw__name">Border · medium</div>
+            <div class="sw__row"><span class="sw__tok">--rb-border-medium</span><span class="sw__hex">#D9D9D9</span></div>
+            <div class="sw__use">input · card 보더</div>
+          </div>
+        </div>
+
+        <h3 class="sub">Status · iOS systemColors — 4 fill + 4 dark</h3>
+        <p class="sec__sub" style="margin:0 0 16px"><b>fill</b> (main) 은 fill 배경용 · 위에 검정 본문(0.88). <b>dark</b> 는 흰 배경 위 본문/링크/아이콘색 (WCAG AA PASS). 두 토큰을 분기해 사용 컨텍스트별 가독성 보장.</p>
+
+        <div class="ramp">
+          <div>
+            <div class="ramp__lbl-name">Success</div>
+            <div class="ramp__lbl-sub">승인 · 완료 · 정상</div>
+          </div>
+          <div class="ramp__row">
+            <div class="ramp__step" style="background:#34C759;color:#000"><span class="ramp__k">--rb-success</span><span class="ramp__v">#34C759</span></div>
+            <div class="ramp__step" style="background:#1F8F3F;color:#fff"><span class="ramp__k">--rb-success-dark</span><span class="ramp__v">#1F8F3F</span></div>
+            <div class="ramp__step" style="background:#FFFFFF;color:#1F8F3F;border-color:#E4E4E7"><span class="ramp__k">AA on white</span><span class="ramp__v">4.15 : 1 ✓</span></div>
+            <div class="ramp__step" style="background:rgba(52,199,89,0.18);color:rgba(0,0,0,0.88)"><span class="ramp__k">실사용 예</span><span class="ramp__v">+₩35.4M</span></div>
+          </div>
+        </div>
+
+        <div class="ramp">
+          <div>
+            <div class="ramp__lbl-name">Warning</div>
+            <div class="ramp__lbl-sub">주의 · 보류 · 검토</div>
+          </div>
+          <div class="ramp__row">
+            <div class="ramp__step" style="background:#FF9500;color:#000"><span class="ramp__k">--rb-warning</span><span class="ramp__v">#FF9500</span></div>
+            <div class="ramp__step" style="background:#B26A00;color:#fff"><span class="ramp__k">--rb-warning-dark</span><span class="ramp__v">#B26A00</span></div>
+            <div class="ramp__step" style="background:#FFFFFF;color:#B26A00;border-color:#E4E4E7"><span class="ramp__k">AA on white</span><span class="ramp__v">4.24 : 1 ✓</span></div>
+            <div class="ramp__step" style="background:rgba(255,149,0,0.18);color:rgba(0,0,0,0.88)"><span class="ramp__k">실사용 예</span><span class="ramp__v">8건 검토 대기</span></div>
+          </div>
+        </div>
+
+        <div class="ramp">
+          <div>
+            <div class="ramp__lbl-name">Error</div>
+            <div class="ramp__lbl-sub">거부 · 실패 · 위험</div>
+          </div>
+          <div class="ramp__row">
+            <div class="ramp__step" style="background:#FF3B30;color:#fff"><span class="ramp__k">--rb-error</span><span class="ramp__v">#FF3B30</span></div>
+            <div class="ramp__step" style="background:#D70015;color:#fff"><span class="ramp__k">--rb-error-dark</span><span class="ramp__v">#D70015</span></div>
+            <div class="ramp__step" style="background:#FFFFFF;color:#D70015;border-color:#E4E4E7"><span class="ramp__k">AA on white</span><span class="ramp__v">5.38 : 1 ✓</span></div>
+            <div class="ramp__step" style="background:rgba(255,59,48,0.16);color:#D70015"><span class="ramp__k">실사용 예</span><span class="ramp__v">3건 위험</span></div>
+          </div>
+        </div>
+
+        <div class="ramp">
+          <div>
+            <div class="ramp__lbl-name">Info</div>
+            <div class="ramp__lbl-sub">안내 · 신규 · 진행</div>
+          </div>
+          <div class="ramp__row">
+            <div class="ramp__step" style="background:#007AFF;color:#fff"><span class="ramp__k">--rb-info</span><span class="ramp__v">#007AFF</span></div>
+            <div class="ramp__step" style="background:#0040DD;color:#fff"><span class="ramp__k">--rb-info-dark</span><span class="ramp__v">#0040DD</span></div>
+            <div class="ramp__step" style="background:#FFFFFF;color:#0040DD;border-color:#E4E4E7"><span class="ramp__k">AA on white</span><span class="ramp__v">7.56 : 1 ✓</span></div>
+            <div class="ramp__step" style="background:rgba(0,122,255,0.16);color:#0040DD"><span class="ramp__k">실사용 예</span><span class="ramp__v">신규 12명</span></div>
+          </div>
+        </div>
+
+        <h3 class="sub">Risk · 위험도 5단계 — 5 토큰 (ADR-018)</h3>
+        <p class="sec__sub" style="margin:0 0 16px">회원 위험도 / 거래 의심도 히트맵용 fill bg. 모두 light tint 라 검정 본문(<code>rgba(0,0,0,0.88)</code>) 위에 가독성 확보.</p>
+        <div class="risk-bar">
+          <div class="risk-bar__cell" style="background:#F0F9FF">
+            <span class="risk-bar__lvl">Level 1</span>
+            <span class="risk-bar__name">안전<br/>Safe</span>
+            <span class="risk-bar__sp"></span>
+            <span class="risk-bar__hex">#F0F9FF</span>
+            <span class="risk-bar__hex" style="opacity:0.7">--rb-risk-1</span>
+          </div>
+          <div class="risk-bar__cell" style="background:#FEF3C7">
+            <span class="risk-bar__lvl">Level 2</span>
+            <span class="risk-bar__name">낮음<br/>Low</span>
+            <span class="risk-bar__sp"></span>
+            <span class="risk-bar__hex">#FEF3C7</span>
+            <span class="risk-bar__hex" style="opacity:0.7">--rb-risk-2</span>
+          </div>
+          <div class="risk-bar__cell" style="background:#FED7AA">
+            <span class="risk-bar__lvl">Level 3</span>
+            <span class="risk-bar__name">중간<br/>Medium</span>
+            <span class="risk-bar__sp"></span>
+            <span class="risk-bar__hex">#FED7AA</span>
+            <span class="risk-bar__hex" style="opacity:0.7">--rb-risk-3</span>
+          </div>
+          <div class="risk-bar__cell" style="background:#FECACA">
+            <span class="risk-bar__lvl">Level 4</span>
+            <span class="risk-bar__name">높음<br/>High</span>
+            <span class="risk-bar__sp"></span>
+            <span class="risk-bar__hex">#FECACA</span>
+            <span class="risk-bar__hex" style="opacity:0.7">--rb-risk-4</span>
+          </div>
+          <div class="risk-bar__cell" style="background:#FCA5A5">
+            <span class="risk-bar__lvl">Level 5</span>
+            <span class="risk-bar__name">매우 위험<br/>Critical</span>
+            <span class="risk-bar__sp"></span>
+            <span class="risk-bar__hex">#FCA5A5</span>
+            <span class="risk-bar__hex" style="opacity:0.7">--rb-risk-5</span>
+          </div>
+        </div>
+
+        <h3 class="sub">Chart palette — 18 토큰 (cat 8 · seq 5 · div 5)</h3>
+        <p class="sec__sub" style="margin:0 0 12px"><b>Categorical</b> 범주 비교(파이/다중 라인) · <b>Sequential</b> 단일 hue heatmap · <b>Diverging</b> P&amp;L · variance 양극.</p>
+
+        <div class="chart-row">
+          <div class="chart-row__cell" style="background:#5B4EA8">#5B4EA8</div>
+          <div class="chart-row__cell dark" style="background:#34C759">#34C759</div>
+          <div class="chart-row__cell dark" style="background:#FF9500">#FF9500</div>
+          <div class="chart-row__cell" style="background:#FF3B30">#FF3B30</div>
+          <div class="chart-row__cell" style="background:#007AFF">#007AFF</div>
+          <div class="chart-row__cell" style="background:#AF52DE">#AF52DE</div>
+          <div class="chart-row__cell" style="background:#FF2D92">#FF2D92</div>
+          <div class="chart-row__cell dark" style="background:#5AC8FA">#5AC8FA</div>
+        </div>
+        <div class="sw__use" style="margin-bottom:18px"><span class="tok">--rb-chart-cat-1..8</span> &nbsp;Categorical — slot 1 은 항상 brand purple 고정</div>
+
+        <div class="chart-row">
+          <div class="chart-row__cell dark" style="background:#EEE9F7">#EEE9F7</div>
+          <div class="chart-row__cell dark" style="background:#C5B8E0">#C5B8E0</div>
+          <div class="chart-row__cell" style="background:#9C87C9">#9C87C9</div>
+          <div class="chart-row__cell" style="background:#7256B2">#7256B2</div>
+          <div class="chart-row__cell" style="background:#3E3582">#3E3582</div>
+        </div>
+        <div class="sw__use" style="margin-bottom:18px"><span class="tok">--rb-chart-seq-1..5</span> &nbsp;Sequential — brand purple single-hue ramp</div>
+
+        <div class="chart-row">
+          <div class="chart-row__cell" style="background:#D70015">#D70015</div>
+          <div class="chart-row__cell dark" style="background:#FF8A80">#FF8A80</div>
+          <div class="chart-row__cell dark" style="background:#F5F5F5">#F5F5F5</div>
+          <div class="chart-row__cell dark" style="background:#82B1FF">#82B1FF</div>
+          <div class="chart-row__cell" style="background:#0040DD">#0040DD</div>
+        </div>
+        <div class="sw__use" style="margin-bottom:0"><span class="tok">--rb-chart-div-neg / -neg-soft / -zero / -pos-soft / -pos</span> &nbsp;Diverging — 양극 비교</div>
+      </div>
+
+      <div class="sec" id="s-1-2">
+        <div class="sec__head"><span class="sec__num">1.2</span><h2 class="sec__title">Typography</h2><span class="sec__tag">29 토큰</span></div>
+        <p class="sec__sub">Pretendard 9-weight · font-size 10단 · line-height 10단 · letter-spacing 5단 · font-weight 4단. 한글 최적화를 위해 letter-spacing 은 모두 음수.</p>
+
+        <h3 class="sub">Font · Pretendard 9-weight</h3>
+        <div class="sw-grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
+          <div class="sw"><div class="sw__name" style="font-weight:300;font-size:18px">가나다 Ag</div><div class="sw__row"><span class="sw__tok">300</span><span class="sw__hex">Light</span></div></div>
+          <div class="sw"><div class="sw__name" style="font-weight:400;font-size:18px">가나다 Ag</div><div class="sw__row"><span class="sw__tok">400</span><span class="sw__hex">Regular</span></div></div>
+          <div class="sw"><div class="sw__name" style="font-weight:500;font-size:18px">가나다 Ag</div><div class="sw__row"><span class="sw__tok">500</span><span class="sw__hex">Medium</span></div></div>
+          <div class="sw"><div class="sw__name" style="font-weight:600;font-size:18px">가나다 Ag</div><div class="sw__row"><span class="sw__tok">600</span><span class="sw__hex">SemiBold</span></div></div>
+          <div class="sw"><div class="sw__name" style="font-weight:700;font-size:18px">가나다 Ag</div><div class="sw__row"><span class="sw__tok">700</span><span class="sw__hex">Bold</span></div></div>
+          <div class="sw"><div class="sw__name" style="font-weight:800;font-size:18px">가나다 Ag</div><div class="sw__row"><span class="sw__tok">800</span><span class="sw__hex">ExtraBold</span></div></div>
+        </div>
+        <div class="sw__use" style="margin:10px 0 0"><span class="tok">--rb-fw-regular 400</span> · <span class="tok">-medium 500</span> · <span class="tok">-semibold 600</span> · <span class="tok">-bold 700</span> — 4 토큰. 800+ 는 표지/타이틀에만.</div>
+
+        <h3 class="sub">Type scale — 10 토큰 (실제 적용 미리보기)</h3>
+        <table class="tok-tbl">
+          <thead><tr><th style="width:80px">샘플</th><th>토큰</th><th style="width:80px">크기</th><th style="width:80px">line-h</th><th>적용</th></tr></thead>
+          <tbody>
+            <tr><td style="font-size:30px;font-weight:700;letter-spacing:-0.03em;line-height:1.33">제목 H1</td><td class="mono">--rb-fs-h1</td><td class="mono">30px</td><td class="mono">1.33</td><td>페이지 타이틀</td></tr>
+            <tr><td style="font-size:24px;font-weight:700;letter-spacing:-0.03em;line-height:1.42">제목 H2</td><td class="mono">--rb-fs-h2</td><td class="mono">24px</td><td class="mono">1.42</td><td>섹션 헤더</td></tr>
+            <tr><td style="font-size:20px;font-weight:600;letter-spacing:-0.025em;line-height:1.5">제목 H3</td><td class="mono">--rb-fs-h3</td><td class="mono">20px</td><td class="mono">1.50</td><td>카드 타이틀</td></tr>
+            <tr><td style="font-size:18px;font-weight:600;letter-spacing:-0.025em;line-height:1.55">제목 H4</td><td class="mono">--rb-fs-h4</td><td class="mono">18px</td><td class="mono">1.55</td><td>서브 헤딩</td></tr>
+            <tr><td style="font-size:16px;font-weight:600;letter-spacing:-0.02em;line-height:1.5">제목 H5</td><td class="mono">--rb-fs-h5 · -lg</td><td class="mono">16px</td><td class="mono">1.50</td><td>강조 본문 · 라벨</td></tr>
+            <tr><td style="font-size:14px;font-weight:400;letter-spacing:-0.02em;line-height:1.5714">본문 base</td><td class="mono">--rb-fs-base</td><td class="mono">14px</td><td class="mono">1.5714</td><td>antd 기본 · 표 셀</td></tr>
+            <tr><td style="font-size:13px;font-weight:400;letter-spacing:-0.02em;line-height:1.54">본문 sm</td><td class="mono">--rb-fs-sm</td><td class="mono">13px</td><td class="mono">1.54</td><td>보조 본문</td></tr>
+            <tr><td style="font-size:12px;font-weight:400;letter-spacing:-0.015em;line-height:1.5">본문 xs</td><td class="mono">--rb-fs-xs</td><td class="mono">12px</td><td class="mono">1.50</td><td>tag · sub-meta</td></tr>
+            <tr><td style="font-size:11px;font-weight:500;letter-spacing:-0.01em;line-height:1.45">caption</td><td class="mono">--rb-fs-caption</td><td class="mono">11px</td><td class="mono">1.45</td><td>최소 가독 · 라벨</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Letter-spacing · 한글 최적화 — 5 토큰</h3>
+        <p class="sec__sub" style="margin:0 0 12px">Pretendard 는 한글 너비가 영문보다 넓어 모든 크기에서 음수 letter-spacing 권장. 크기가 클수록 더 강한 음수.</p>
+        <table class="tok-tbl">
+          <thead><tr><th>토큰</th><th style="width:90px">값</th><th>샘플 (Ruby Builder 회원관리)</th><th>적용 시점</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">--rb-ls-tight</td><td class="mono">-0.03em</td><td style="font-size:18px;font-weight:700;letter-spacing:-0.03em">Ruby Builder 회원관리</td><td>H1 · H2</td></tr>
+            <tr><td class="mono">--rb-ls-snug</td><td class="mono">-0.025em</td><td style="font-size:18px;font-weight:600;letter-spacing:-0.025em">Ruby Builder 회원관리</td><td>H3 · H4</td></tr>
+            <tr><td class="mono">--rb-ls-normal</td><td class="mono">-0.02em</td><td style="font-size:16px;letter-spacing:-0.02em">Ruby Builder 회원관리</td><td>본문 (base/sm)</td></tr>
+            <tr><td class="mono">--rb-ls-loose</td><td class="mono">-0.015em</td><td style="font-size:14px;letter-spacing:-0.015em">Ruby Builder 회원관리</td><td>표 cell · badge · xs</td></tr>
+            <tr><td class="mono">--rb-ls-caption</td><td class="mono">-0.01em</td><td style="font-size:11px;letter-spacing:-0.01em">Ruby Builder 회원관리</td><td>caption (최소)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Line-height — 10 토큰</h3>
+        <p class="sec__sub" style="margin:0 0 12px">각 폰트 크기에 1:1 매칭. unitless 라 size 변경 시 비례 유지.</p>
+        <table class="tok-tbl">
+          <thead><tr><th>토큰</th><th style="width:80px">값</th><th>매칭 size</th><th>실제 라인 높이</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">--rb-lh-h1</td><td class="mono">1.33</td><td class="mono">30px → 40px</td><td>제목 큰 폭</td></tr>
+            <tr><td class="mono">--rb-lh-h2</td><td class="mono">1.42</td><td class="mono">24px → 34px</td><td>섹션 헤더</td></tr>
+            <tr><td class="mono">--rb-lh-h3</td><td class="mono">1.50</td><td class="mono">20px → 30px</td><td>카드 타이틀</td></tr>
+            <tr><td class="mono">--rb-lh-h4</td><td class="mono">1.55</td><td class="mono">18px → 28px</td><td>서브 헤딩</td></tr>
+            <tr><td class="mono">--rb-lh-h5</td><td class="mono">1.50</td><td class="mono">16px → 24px</td><td>강조 본문</td></tr>
+            <tr><td class="mono">--rb-lh-lg</td><td class="mono">1.50</td><td class="mono">16px → 24px</td><td>큰 본문</td></tr>
+            <tr><td class="mono">--rb-lh-base</td><td class="mono">1.5714</td><td class="mono">14px → 22px</td><td>antd 기본</td></tr>
+            <tr><td class="mono">--rb-lh-sm</td><td class="mono">1.54</td><td class="mono">13px → 20px</td><td>보조 본문</td></tr>
+            <tr><td class="mono">--rb-lh-xs</td><td class="mono">1.50</td><td class="mono">12px → 18px</td><td>tag</td></tr>
+            <tr><td class="mono">--rb-lh-caption</td><td class="mono">1.45</td><td class="mono">11px → 16px</td><td>caption</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Utility class — <code>.rb-text-*</code> 10종</h3>
+        <p class="sec__sub" style="margin:0 0 12px">size + lh + ls + weight 를 한 번에 적용하는 헬퍼. JS Block 인라인 스타일 대신 이 클래스를 사용해야 시스템 표준이 자동 적용됨.</p>
+        <table class="tok-tbl">
+          <thead><tr><th>클래스</th><th>= size + lh + ls + weight</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">.rb-text-h1</td><td class="mono">fs-h1 + lh-h1 + ls-tight + fw-bold</td></tr>
+            <tr><td class="mono">.rb-text-h2</td><td class="mono">fs-h2 + lh-h2 + ls-tight + fw-bold</td></tr>
+            <tr><td class="mono">.rb-text-h3</td><td class="mono">fs-h3 + lh-h3 + ls-snug + fw-semibold</td></tr>
+            <tr><td class="mono">.rb-text-h4</td><td class="mono">fs-h4 + lh-h4 + ls-snug + fw-semibold</td></tr>
+            <tr><td class="mono">.rb-text-h5</td><td class="mono">fs-h5 + lh-h5 + ls-normal + fw-semibold</td></tr>
+            <tr><td class="mono">.rb-text-lg</td><td class="mono">fs-lg + lh-lg + ls-normal</td></tr>
+            <tr><td class="mono">.rb-text-base</td><td class="mono">fs-base + lh-base + ls-normal</td></tr>
+            <tr><td class="mono">.rb-text-sm</td><td class="mono">fs-sm + lh-sm + ls-normal</td></tr>
+            <tr><td class="mono">.rb-text-xs</td><td class="mono">fs-xs + lh-xs + ls-loose</td></tr>
+            <tr><td class="mono">.rb-text-caption</td><td class="mono">fs-caption + lh-caption + ls-caption</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-1-3">
+        <div class="sec__head"><span class="sec__num">1.3</span><h2 class="sec__title">Spacing · 4pt Grid</h2><span class="sec__tag">8 토큰</span></div>
+        <p class="sec__sub">모든 padding · margin · gap 은 이 8개 값 안에서만 선택. 4·8·12·16·20·24·32·40 — 4pt grid 기반.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:120px">토큰</th><th style="width:60px">값</th><th>스케일 비교</th><th>전형적 용도</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">--rb-sp-1</td><td class="mono">4px</td><td><div style="height:4px;background:var(--rb-purple);width:4px;border-radius:2px"></div></td><td>icon ↔ text 최소 gap</td></tr>
+            <tr><td class="mono">--rb-sp-2</td><td class="mono">8px</td><td><div style="height:4px;background:var(--rb-purple);width:8px;border-radius:2px"></div></td><td>chip · tag inner padding</td></tr>
+            <tr><td class="mono">--rb-sp-3</td><td class="mono">12px</td><td><div style="height:4px;background:var(--rb-purple);width:12px;border-radius:2px"></div></td><td>row gap · input inner</td></tr>
+            <tr><td class="mono">--rb-sp-4</td><td class="mono">16px</td><td><div style="height:4px;background:var(--rb-purple);width:16px;border-radius:2px"></div></td><td>card 기본 padding</td></tr>
+            <tr><td class="mono">--rb-sp-5</td><td class="mono">20px</td><td><div style="height:4px;background:var(--rb-purple);width:20px;border-radius:2px"></div></td><td>섹션 사이 small</td></tr>
+            <tr><td class="mono">--rb-sp-6</td><td class="mono">24px</td><td><div style="height:4px;background:var(--rb-purple);width:24px;border-radius:2px"></div></td><td>antd modal/drawer body</td></tr>
+            <tr><td class="mono">--rb-sp-7</td><td class="mono">32px</td><td><div style="height:4px;background:var(--rb-purple);width:32px;border-radius:2px"></div></td><td>섹션 사이 medium</td></tr>
+            <tr><td class="mono">--rb-sp-8</td><td class="mono">40px</td><td><div style="height:4px;background:var(--rb-purple);width:40px;border-radius:2px"></div></td><td>섹션 사이 large · header</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-1-4">
+        <div class="sec__head"><span class="sec__num">1.4</span><h2 class="sec__title">Radius</h2></div>
+        <p class="sec__sub">컴포넌트 굴림 5단계. 작은 컴포넌트는 4–6px, 카드는 8–10px, 모달/Drawer 는 14px.</p>
+
+        <div class="sw-grid">
+          <div class="sw">
+            <div style="height:64px;background:var(--rb-purple-light);border-radius:4px;border:1px solid var(--book-divider)"></div>
+            <div class="sw__name">XS · tag · chip</div>
+            <div class="sw__row"><span class="sw__tok">4px</span><span class="sw__hex">XS</span></div>
+          </div>
+          <div class="sw">
+            <div style="height:64px;background:var(--rb-purple-light);border-radius:6px;border:1px solid var(--book-divider)"></div>
+            <div class="sw__name">SM · button · badge</div>
+            <div class="sw__row"><span class="sw__tok">6px</span><span class="sw__hex">SM</span></div>
+          </div>
+          <div class="sw">
+            <div style="height:64px;background:var(--rb-purple-light);border-radius:7px;border:1px solid var(--book-divider)"></div>
+            <div class="sw__name">BASE · input · select</div>
+            <div class="sw__row"><span class="sw__tok">7px</span><span class="sw__hex">BASE</span></div>
+          </div>
+          <div class="sw">
+            <div style="height:64px;background:var(--rb-purple-light);border-radius:10px;border:1px solid var(--book-divider)"></div>
+            <div class="sw__name">LG · card · panel</div>
+            <div class="sw__row"><span class="sw__tok">8–10px</span><span class="sw__hex">LG</span></div>
+          </div>
+          <div class="sw">
+            <div style="height:64px;background:var(--rb-purple-light);border-radius:14px;border:1px solid var(--book-divider)"></div>
+            <div class="sw__name">OUTER · modal · drawer</div>
+            <div class="sw__row"><span class="sw__tok">14px</span><span class="sw__hex">OUTER</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="s-1-5">
+        <div class="sec__head"><span class="sec__num">1.5</span><h2 class="sec__title">Shadow · Elevation</h2></div>
+        <p class="sec__sub">3단계 깊이. 평면 우선 — 그림자 남용 금지. 모달/Drawer 만 lg.</p>
+
+        <div class="sw-grid" style="grid-template-columns:repeat(3,1fr);gap:18px">
+          <div class="sw" style="padding:0;border:none;background:transparent">
+            <div style="height:120px;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.03);display:grid;place-items:center;font-weight:600;color:var(--rb-text-secondary)">Card · base</div>
+            <div class="sw__row" style="margin-top:10px"><span class="sw__tok">shadow-base</span><span class="sw__hex">0 1px 3px / 0 1px 2px</span></div>
+            <div class="sw__use">카드 · 패널 기본</div>
+          </div>
+          <div class="sw" style="padding:0;border:none;background:transparent">
+            <div style="height:120px;background:#fff;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.04);display:grid;place-items:center;font-weight:600;color:var(--rb-text-secondary)">Card · sm</div>
+            <div class="sw__row" style="margin-top:10px"><span class="sw__tok">shadow-sm</span><span class="sw__hex">0 1px 2px</span></div>
+            <div class="sw__use">미세한 떠있음</div>
+          </div>
+          <div class="sw" style="padding:0;border:none;background:transparent">
+            <div style="height:120px;background:#fff;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);display:grid;place-items:center;font-weight:600;color:var(--rb-text-secondary)">Modal · lg</div>
+            <div class="sw__row" style="margin-top:10px"><span class="sw__tok">shadow-lg</span><span class="sw__hex">0 4px 12px / 0 2px 4px</span></div>
+            <div class="sw__use">Modal · Drawer · Popover</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="s-1-6">
+        <div class="sec__head"><span class="sec__num">1.6</span><h2 class="sec__title">Motion</h2><span class="sec__tag">6 토큰 + A11y</span></div>
+        <p class="sec__sub">duration 3종 + ease curve 3종 + <code>prefers-reduced-motion</code> 대응. 기본 motion-* 은 ease-out 내장 (호환성), 신규 컴포넌트는 ease-* 분리 토큰 사용.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:160px">토큰</th><th style="width:90px">값</th><th>실시간</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">--rb-motion-quick</td>
+              <td class="mono">0.15s</td>
+              <td><div style="position:relative;height:14px"><div style="position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--rb-purple);animation:mq 0.15s ease-out infinite alternate"></div></div></td>
+              <td>hover · ripple · tooltip</td>
+            </tr>
+            <tr>
+              <td class="mono">--rb-motion-base</td>
+              <td class="mono">0.25s</td>
+              <td><div style="position:relative;height:14px"><div style="position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--rb-purple);animation:mq 0.25s ease-out infinite alternate"></div></div></td>
+              <td>dropdown · button state</td>
+            </tr>
+            <tr>
+              <td class="mono">--rb-motion-slow</td>
+              <td class="mono">0.4s</td>
+              <td><div style="position:relative;height:14px"><div style="position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--rb-purple);animation:mq 0.4s ease-out infinite alternate"></div></div></td>
+              <td>Drawer · Modal · sheet</td>
+            </tr>
+            <tr>
+              <td class="mono">--rb-ease-out</td>
+              <td class="mono">(0, 0, 0.2, 1)</td>
+              <td><svg viewbox="0 0 60 22" style="width:60px;height:22px"><path d="M 0 22 C 12 22, 0 0, 60 0" fill="none" stroke="var(--rb-purple)" stroke-width="1.6"/></svg></td>
+              <td>등장 (decelerate)</td>
+            </tr>
+            <tr>
+              <td class="mono">--rb-ease-in</td>
+              <td class="mono">(0.4, 0, 1, 1)</td>
+              <td><svg viewbox="0 0 60 22" style="width:60px;height:22px"><path d="M 0 22 C 48 22, 60 22, 60 0" fill="none" stroke="var(--rb-purple)" stroke-width="1.6"/></svg></td>
+              <td>퇴장 (accelerate)</td>
+            </tr>
+            <tr>
+              <td class="mono">--rb-ease-in-out</td>
+              <td class="mono">(0.4, 0, 0.2, 1)</td>
+              <td><svg viewbox="0 0 60 22" style="width:60px;height:22px"><path d="M 0 22 C 24 22, 36 0, 60 0" fill="none" stroke="var(--rb-purple)" stroke-width="1.6"/></svg></td>
+              <td>위치 이동 · resize</td>
+            </tr>
+          </tbody>
+        </table>
+        <style>@keyframes mq { from { transform: translateX(0); } to { transform: translateX(60px); } }</style>
+
+        <h3 class="sub">A11y · prefers-reduced-motion</h3>
+        <p class="sec__sub" style="margin:0">시스템 "동작 줄이기" 설정 시 모든 transition / animation duration → 0.01ms 로 자동 강제. tokens.css 안에 <code>@media (prefers-reduced-motion: reduce)</code> 블록으로 구현. HB-3 §13.11 A11y 의무 예외.</p>
+      </div>
+
+      <div class="sec" id="s-1-7">
+        <div class="sec__head"><span class="sec__num">1.7</span><h2 class="sec__title">Iconography</h2></div>
+        <p class="sec__sub">stroke 기반 line-icon 만. filled icon 금지(밀도 ↑ 시 시각 노이즈). 사이즈 3단 · stroke-width 1.5~1.8.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:80px">샘플</th><th>사이즈</th><th>stroke</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><svg width="16" height="16" viewbox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg></td>
+              <td class="mono">16px</td>
+              <td class="mono">1.6</td>
+              <td>버튼 · input prefix · inline</td>
+            </tr>
+            <tr>
+              <td><svg width="20" height="20" viewbox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l4 4"/></svg></td>
+              <td class="mono">20px</td>
+              <td class="mono">1.7</td>
+              <td>nav · 큰 버튼</td>
+            </tr>
+            <tr>
+              <td><svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 5"/></svg></td>
+              <td class="mono">24px</td>
+              <td class="mono">1.8</td>
+              <td>hero · empty state</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="sec__sub" style="margin:14px 0 0">컬러는 부모 <code>currentColor</code> 상속 — 별도 fill 금지. status 영역 안에서는 자동으로 status 색을 따름.</p>
+      </div>
+
+      <div class="sec" id="s-1-8">
+        <div class="sec__head"><span class="sec__num">1.8</span><h2 class="sec__title">Layout · Grid</h2></div>
+        <p class="sec__sub">관리자 화면 최대 폭 <b>1480px</b>. 12-column grid · gutter 24 · margin 32. 사이드바 280–320px 고정.</p>
+
+        <div style="background:#fff;border:1px solid var(--book-divider);border-radius:12px;padding:20px;margin-top:8px">
+          <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:8px">
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)" class="col">1</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">2</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">3</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">4</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">5</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">6</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">7</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">8</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">9</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">10</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">11</div>
+            <div style="background:var(--rb-purple-light);height:60px;border-radius:6px;display:grid;place-items:center;font-family:var(--book-mono);font-size:11px;font-weight:700;color:var(--rb-purple-dark)">12</div>
+          </div>
+        </div>
+
+        <table class="tok-tbl" style="margin-top:14px">
+          <thead><tr><th>항목</th><th>값</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr><td>Max content</td><td class="mono">1480px</td><td>관리자 화면 한정</td></tr>
+            <tr><td>Columns</td><td class="mono">12</td><td>고정</td></tr>
+            <tr><td>Gutter</td><td class="mono">24px</td><td>col 사이</td></tr>
+            <tr><td>Outer margin</td><td class="mono">32px</td><td>좌우 여백</td></tr>
+            <tr><td>Sidebar</td><td class="mono">280–320px</td><td>접기 64px</td></tr>
+            <tr><td>Breakpoint</td><td class="mono">≥1200px desktop only</td><td>모바일 별도 — 현 단계 미정</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =================== PART 2 · COMPONENTS =================== -->
+    <section class="part" id="part-2">
+      <header class="part__head">
+        <div class="part__num">Part 2</div>
+        <h2 class="part__title">Components</h2>
+        <p class="part__sub">tokens.css 위에서 작동하는 38개의 헬퍼 클래스. 모두 <code>.rb-*</code> 네임스페이스로 격리.</p>
+      </header>
+
+      <div class="sec" id="s-2-1">
+        <div class="sec__head"><span class="sec__num">2.1</span><h2 class="sec__title">Button</h2></div>
+        <p class="sec__sub">primary · secondary · ghost · danger 4종. JS Block 안에서 인라인 스타일 대신 <code>.rb-btn-*</code> 헬퍼 사용.</p>
+
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-bottom:18px">
+          <div class="sw" style="padding:24px;align-items:flex-start;gap:12px">
+            <button style="background:#5B4EA8;color:#fff;border-radius:6px;padding:6px 14px;border:none;font-weight:500;cursor:pointer;font-family:inherit;font-size:13px">검색</button>
+            <div class="sw__row"><span class="sw__tok">.rb-btn-primary</span><span class="sw__hex">--rb-purple</span></div>
+            <div class="sw__use">기본 액션 · 화면당 1개 권장</div>
+          </div>
+          <div class="sw" style="padding:24px;align-items:flex-start;gap:12px">
+            <button style="background:transparent;color:#5B4EA8;border-radius:6px;padding:6px 14px;border:1px solid #5B4EA8;font-weight:500;cursor:pointer;font-family:inherit;font-size:13px">취소</button>
+            <div class="sw__row"><span class="sw__tok">.rb-btn-secondary</span><span class="sw__hex">outline</span></div>
+            <div class="sw__use">대체 액션 · 보조</div>
+          </div>
+          <div class="sw" style="padding:24px;align-items:flex-start;gap:12px">
+            <button style="background:transparent;color:rgba(0,0,0,0.88);border-radius:6px;padding:6px 14px;border:1px solid #D9D9D9;font-weight:500;cursor:pointer;font-family:inherit;font-size:13px">초기화</button>
+            <div class="sw__row"><span class="sw__tok">.rb-btn-ghost</span><span class="sw__hex">중성</span></div>
+            <div class="sw__use">중성 액션 · 다중 배치</div>
+          </div>
+          <div class="sw" style="padding:24px;align-items:flex-start;gap:12px">
+            <button style="background:#D70015;color:#fff;border-radius:6px;padding:6px 14px;border:none;font-weight:500;cursor:pointer;font-family:inherit;font-size:13px">삭제</button>
+            <div class="sw__row"><span class="sw__tok">.rb-btn-danger</span><span class="sw__hex">--rb-error-dark</span></div>
+            <div class="sw__use">파괴적 액션 · 되돌릴 수 없는 작업</div>
+          </div>
+        </div>
+
+        <h3 class="sub">State — hover · active · disabled</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>상태</th><th>primary</th><th>secondary</th><th>ghost</th><th>danger</th></tr></thead>
+          <tbody>
+            <tr><td>default</td><td class="mono">#5B4EA8</td><td class="mono">outline</td><td class="mono">#D9D9D9 border</td><td class="mono">#D70015</td></tr>
+            <tr><td>hover</td><td class="mono">#7567C9</td><td class="mono">fill #5B4EA8 · #fff</td><td class="mono">border → purple</td><td class="mono">opacity 0.85</td></tr>
+            <tr><td>active</td><td class="mono">#4A3E91</td><td class="mono">deeper</td><td class="mono">bg surface-2</td><td class="mono">opacity 0.7</td></tr>
+            <tr><td>disabled</td><td class="mono">--rb-purple-soft</td><td class="mono">--rb-text-disabled</td><td class="mono">--rb-text-disabled</td><td class="mono">opacity 0.4</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-2-2">
+        <div class="sec__head"><span class="sec__num">2.2</span><h2 class="sec__title">Badge · Tag</h2></div>
+        <p class="sec__sub"><code>.rb-badge-*</code> 텍스트만 (fill 위 검정) · <code>.rb-badge-*-strong</code> AA 흰 배경용 · <code>.rb-tag-*</code> fill 배지.</p>
+
+        <h3 class="sub">Badge (텍스트) — 약한 가독성, 작은 알림 점</h3>
+        <div style="display:flex;gap:14px;margin-bottom:12px;flex-wrap:wrap">
+          <span style="color:#34C759;font-weight:600">● 정상</span>
+          <span style="color:#FF9500;font-weight:600">● 보류</span>
+          <span style="color:#FF3B30;font-weight:600">● 거부</span>
+          <span style="color:#007AFF;font-weight:600">● 신규</span>
+          <span class="ghost mono" style="margin-left:auto">.rb-badge-{success/warning/error/info}</span>
+        </div>
+        <p class="sec__sub" style="margin:0 0 18px;font-size:12px"><b>⚠️</b> 흰 배경 위 fill 색 contrast 2.22 : 1 FAIL. 본문 표기에는 <code>-strong</code> 변형 권장.</p>
+
+        <h3 class="sub">Badge · strong (WCAG AA PASS) — 본문 가독성</h3>
+        <div style="display:flex;gap:14px;margin-bottom:18px;flex-wrap:wrap">
+          <span style="color:#1F8F3F;font-weight:600">● 정상</span>
+          <span style="color:#B26A00;font-weight:600">● 보류</span>
+          <span style="color:#D70015;font-weight:600">● 거부</span>
+          <span style="color:#0040DD;font-weight:600">● 신규</span>
+          <span class="ghost mono" style="margin-left:auto">.rb-badge-{...}-strong → --rb-{...}-dark</span>
+        </div>
+
+        <h3 class="sub">Tag · fill</h3>
+        <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <span style="background:#34C759;color:rgba(0,0,0,0.88);padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;letter-spacing:-0.015em">정상</span>
+          <span style="background:#FF9500;color:rgba(0,0,0,0.88);padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;letter-spacing:-0.015em">보류</span>
+          <span style="background:#FF3B30;color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;letter-spacing:-0.015em">거부</span>
+          <span style="background:#007AFF;color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;letter-spacing:-0.015em">신규</span>
+          <span class="ghost mono" style="margin-left:auto">.rb-tag-{success/warning/error/info}</span>
+        </div>
+        <p class="sec__sub" style="margin:6px 0 0;font-size:12px">success/warning 은 위 검정 본문 · error/info 는 흰 본문. tokens.css 안에 미리 정의되어 있어 인라인 색 설정 불필요.</p>
+      </div>
+
+      <div class="sec" id="s-2-3">
+        <div class="sec__head"><span class="sec__num">2.3</span><h2 class="sec__title">Card · KPI</h2></div>
+        <p class="sec__sub">3 종 카드 + KPI 그리드. surface-1 흰 배경 + border-light + radius 8–10px 통일.</p>
+
+        <h3 class="sub">Card 종류</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px">
+          <div style="background:#fff;border:1px solid #f0f0f0;border-radius:8px;padding:20px 24px">
+            <div class="mono ghost" style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px">.rb-card</div>
+            <div style="font-size:14px;font-weight:600;color:rgba(0,0,0,0.88);margin-bottom:4px">기본 카드</div>
+            <div style="font-size:12px;color:rgba(0,0,0,0.45)">sp-5 ↕ · sp-6 ↔ · radius 8px</div>
+          </div>
+          <div style="background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
+            <div class="mono ghost" style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px">.rb-detail-card</div>
+            <div style="font-size:14px;font-weight:600;color:rgba(0,0,0,0.88);margin-bottom:4px">상세 카드</div>
+            <div style="font-size:12px;color:rgba(0,0,0,0.45)">sp-5 ↕↔ · shadow-base</div>
+          </div>
+          <div style="background:#fff;border:1px solid #f0f0f0;border-radius:8px;padding:16px">
+            <div class="mono ghost" style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px">.rb-card-helper</div>
+            <div style="font-size:14px;font-weight:600;color:rgba(0,0,0,0.88);margin-bottom:4px">JS Block 카드</div>
+            <div style="font-size:12px;color:rgba(0,0,0,0.45)">sp-4 · 인라인 대체용</div>
+          </div>
+        </div>
+
+        <h3 class="sub">KPI 그리드 (4 cell 예시)</h3>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;background:#fff;border:1px solid #f0f0f0;border-radius:10px;padding:18px">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:rgba(0,0,0,0.45);margin-bottom:6px">대상 회원</div>
+            <div style="font-size:26px;font-weight:700;letter-spacing:-0.025em;color:rgba(0,0,0,0.88);font-family:var(--book-mono);font-variant-numeric:tabular-nums">142</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:4px">활성 108 · 휴면 34</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:rgba(0,0,0,0.45);margin-bottom:6px">총 입금</div>
+            <div style="font-size:26px;font-weight:700;letter-spacing:-0.025em;color:rgba(0,0,0,0.88);font-family:var(--book-mono);font-variant-numeric:tabular-nums">₩148.2M</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:4px">평균 ₩1.04M</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:rgba(0,0,0,0.45);margin-bottom:6px">총 수익</div>
+            <div style="font-size:26px;font-weight:700;letter-spacing:-0.025em;color:#1F8F3F;font-family:var(--book-mono);font-variant-numeric:tabular-nums">+₩35.4M</div>
+            <div style="font-size:11px;color:#1F8F3F;margin-top:4px;font-weight:600">+23.9%</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:rgba(0,0,0,0.45);margin-bottom:6px">총 GGR</div>
+            <div style="font-size:26px;font-weight:700;letter-spacing:-0.025em;color:rgba(0,0,0,0.88);font-family:var(--book-mono);font-variant-numeric:tabular-nums">+₩42.6M</div>
+            <div style="font-size:11px;color:#1F8F3F;margin-top:4px;font-weight:600">+14.8%</div>
+          </div>
+        </div>
+        <p class="sec__sub" style="margin:14px 0 0;font-size:12px">숫자 영역은 모두 mono font + <code>tabular-nums</code> 적용. 음수/양수는 status-dark 4종으로 구분.</p>
+      </div>
+
+      <div class="sec" id="s-2-4">
+        <div class="sec__head"><span class="sec__num">2.4</span><h2 class="sec__title">Form · Input</h2></div>
+        <p class="sec__sub">input · select · range · chips · 필터 패턴 — 모두 동일한 32–34px 높이로 정렬. border-medium 보더, focus 시 brand purple ring.</p>
+
+        <h3 class="sub">Input · Select</h3>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px">
+          <label style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:11.5px;font-weight:600;color:rgba(0,0,0,0.45)">아이디 검색</span>
+            <input type="text" placeholder="아이디 · 이름 · 회원번호" style="height:34px;padding:0 12px;border:1px solid #d9d9d9;border-radius:7px;font:inherit;font-size:13px;color:rgba(0,0,0,0.88);background:#fff"/>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:11.5px;font-weight:600;color:rgba(0,0,0,0.45)">파트너</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 12px;border:1px solid #d9d9d9;border-radius:7px;font-size:13px;color:rgba(0,0,0,0.88);background:#fff;cursor:pointer">
+              <span style="font-weight:600">실버 그룹 외 2</span>
+              <svg width="12" height="12" viewbox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0.5"><path d="M4 6l4 4 4-4"/></svg>
+            </div>
+          </label>
+        </div>
+
+        <h3 class="sub">Chips · 다중 선택</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px">
+          <button style="background:#fff;border:1px solid rgba(0,0,0,0.88);padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;color:rgba(0,0,0,0.88);cursor:pointer;font-family:inherit">전체</button>
+          <button style="background:#f8fafc;border:1px solid transparent;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;color:rgba(0,0,0,0.45);cursor:pointer;font-family:inherit">BRONZE</button>
+          <button style="background:#E2E8F0;color:#475569;border:1px solid #475569;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">SILVER</button>
+          <button style="background:#f8fafc;border:1px solid transparent;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;color:rgba(0,0,0,0.45);cursor:pointer;font-family:inherit">GOLD</button>
+          <button style="background:#f8fafc;border:1px solid transparent;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;color:rgba(0,0,0,0.45);cursor:pointer;font-family:inherit">PLATINUM</button>
+          <button style="background:#f8fafc;border:1px solid transparent;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;color:rgba(0,0,0,0.45);cursor:pointer;font-family:inherit">VIP</button>
+        </div>
+
+        <h3 class="sub">Range · 두 값 입력</h3>
+        <div style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #d9d9d9;border-radius:7px;padding:0 12px;height:34px;margin-bottom:18px">
+          <span class="mono" style="font-size:12px;font-weight:700;color:rgba(0,0,0,0.45)">₩</span>
+          <input type="text" value="100,000" style="font:inherit;font-family:var(--book-mono);font-size:13px;width:80px;border:none;outline:none;text-align:right"/>
+          <span style="color:rgba(0,0,0,0.45)">~</span>
+          <span class="mono" style="font-size:12px;font-weight:700;color:rgba(0,0,0,0.45)">₩</span>
+          <input type="text" placeholder="제한 없음" style="font:inherit;font-family:var(--book-mono);font-size:13px;width:80px;border:none;outline:none;text-align:right"/>
+        </div>
+
+        <table class="tok-tbl">
+          <thead><tr><th>요소</th><th>높이</th><th>radius</th><th>focus</th></tr></thead>
+          <tbody>
+            <tr><td>input · select · range</td><td class="mono">34px</td><td class="mono">7px (base)</td><td class="mono">brand purple ring 3px</td></tr>
+            <tr><td>button (md)</td><td class="mono">32px</td><td class="mono">6px (sm)</td><td class="mono">동일</td></tr>
+            <tr><td>chip</td><td class="mono">26–28px</td><td class="mono">6px</td><td class="mono">— (click toggle)</td></tr>
+            <tr><td>label · placeholder</td><td class="mono">11.5px</td><td>—</td><td class="mono">--rb-text-tertiary</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-2-5">
+        <div class="sec__head"><span class="sec__num">2.5</span><h2 class="sec__title">Table · Pagination</h2></div>
+        <p class="sec__sub">surface-2 헤더 배경 + sp-3 수직 padding + mono 숫자 cell. 표 전체는 border-light divider, sticky 좌측 컬럼은 box-shadow 로 그림자.</p>
+
+        <div style="border:1px solid #f0f0f0;border-radius:10px;overflow:hidden;background:#fff;margin-bottom:14px">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+              <tr style="background:#f8fafc">
+                <th style="text-align:left;padding:10px 14px;font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(0,0,0,0.45);border-bottom:1px solid #f0f0f0">회원</th>
+                <th style="text-align:left;padding:10px 14px;font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(0,0,0,0.45);border-bottom:1px solid #f0f0f0">등급</th>
+                <th style="text-align:right;padding:10px 14px;font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(0,0,0,0.45);border-bottom:1px solid #f0f0f0">입금액</th>
+                <th style="text-align:right;padding:10px 14px;font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(0,0,0,0.45);border-bottom:1px solid #f0f0f0">GGR</th>
+                <th style="text-align:left;padding:10px 14px;font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(0,0,0,0.45);border-bottom:1px solid #f0f0f0">상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0"><div class="mono" style="font-weight:600">sato_ken_99</div><div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">홍길동 · M3422</div></td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0"><span style="background:#E2E8F0;color:#475569;padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:0.04em">SILVER</span></td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0;text-align:right;font-family:var(--book-mono);font-variant-numeric:tabular-nums;color:#1F8F3F;font-weight:600">+₩6,861,000</td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0;text-align:right;font-family:var(--book-mono);font-variant-numeric:tabular-nums;color:#1F8F3F;font-weight:600">+₩1,158,000</td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0"><span style="background:#FCA5A5;color:rgba(0,0,0,0.88);padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700">위험</span></td>
+              </tr>
+              <tr>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0"><div class="mono" style="font-weight:600">vip_whale_01</div><div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">박철수 · M3201</div></td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0"><span style="background:#F3E8FF;color:#6B21A8;padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:0.04em">VIP</span></td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0;text-align:right;font-family:var(--book-mono);font-variant-numeric:tabular-nums;color:#1F8F3F;font-weight:600">+₩125,000,000</td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0;text-align:right;font-family:var(--book-mono);font-variant-numeric:tabular-nums;color:#1F8F3F;font-weight:600">+₩24,200,000</td>
+                <td style="padding:12px 14px;border-bottom:1px solid #f0f0f0"><span style="background:#FEF3C7;color:#854D0E;padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700">고액베팅</span></td>
+              </tr>
+              <tr>
+                <td style="padding:12px 14px"><div class="mono" style="font-weight:600">silent_op</div><div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">최영진 · M3108</div></td>
+                <td style="padding:12px 14px"><span style="background:#FED7AA;color:#9A3412;padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:0.04em">BRONZE</span></td>
+                <td style="padding:12px 14px;text-align:right;font-family:var(--book-mono);color:rgba(0,0,0,0.25)">—</td>
+                <td style="padding:12px 14px;text-align:right;font-family:var(--book-mono);color:rgba(0,0,0,0.25)">—</td>
+                <td style="padding:12px 14px"><span style="background:#F4F4F5;color:rgba(0,0,0,0.45);padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700">휴면</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">Pagination</h3>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0">
+          <div style="font-size:12px;color:rgba(0,0,0,0.45)"><b class="mono" style="color:rgba(0,0,0,0.88)">10</b> / 142 건 · 페이지 <b class="mono" style="color:rgba(0,0,0,0.88)">1</b> / 15</div>
+          <div style="display:inline-flex;gap:4px;align-items:center">
+            <button style="width:28px;height:28px;border:1px solid #d9d9d9;background:#fff;border-radius:5px;cursor:pointer;display:grid;place-items:center;opacity:0.4">‹</button>
+            <button style="min-width:28px;height:28px;border:1px solid transparent;background:#5B4EA8;color:#fff;border-radius:5px;cursor:pointer;font:inherit;font-family:var(--book-mono);font-weight:700;font-size:12px;padding:0 8px">1</button>
+            <button style="min-width:28px;height:28px;border:1px solid transparent;background:transparent;color:rgba(0,0,0,0.65);border-radius:5px;cursor:pointer;font:inherit;font-family:var(--book-mono);font-size:12px;padding:0 8px">2</button>
+            <button style="min-width:28px;height:28px;border:1px solid transparent;background:transparent;color:rgba(0,0,0,0.65);border-radius:5px;cursor:pointer;font:inherit;font-family:var(--book-mono);font-size:12px;padding:0 8px">3</button>
+            <span class="ghost" style="padding:0 4px">…</span>
+            <button style="min-width:28px;height:28px;border:1px solid transparent;background:transparent;color:rgba(0,0,0,0.65);border-radius:5px;cursor:pointer;font:inherit;font-family:var(--book-mono);font-size:12px;padding:0 8px">15</button>
+            <button style="width:28px;height:28px;border:1px solid #d9d9d9;background:#fff;border-radius:5px;cursor:pointer;display:grid;place-items:center">›</button>
+          </div>
+        </div>
+
+        <table class="tok-tbl">
+          <thead><tr><th>항목</th><th>값</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr><td>Header bg</td><td class="mono">--rb-surface-2</td><td>#F8FAFC</td></tr>
+            <tr><td>Header text</td><td class="mono">10.5px / 700 / +0.06em / UPPERCASE</td><td>--rb-text-tertiary</td></tr>
+            <tr><td>Row vertical padding</td><td class="mono">12px</td><td>sp-3</td></tr>
+            <tr><td>Row horizontal padding</td><td class="mono">14px</td><td>—</td></tr>
+            <tr><td>Divider</td><td class="mono">--rb-border-light</td><td>#F0F0F0</td></tr>
+            <tr><td>Num cell</td><td class="mono">font-mono + tabular-nums</td><td>음수 -dark · 0 disabled</td></tr>
+            <tr><td>Hover</td><td class="mono">--rb-surface-2</td><td>전체 행</td></tr>
+            <tr><td>Sticky 컬럼</td><td class="mono">inset -1px 0 0 border-light</td><td>스크롤 시 그림자</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-2-6">
+        <div class="sec__head"><span class="sec__num">2.6</span><h2 class="sec__title">Modal · Drawer · Toast</h2></div>
+        <p class="sec__sub">antd 컴포넌트 위에 component-scope 로 padding 통일. radius outer 14px · shadow-lg · backdrop rgba(15,15,30,0.18).</p>
+
+        <h3 class="sub">Modal</h3>
+        <div style="background:#fff;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);overflow:hidden;border:1px solid #f0f0f0;max-width:520px;margin-bottom:18px">
+          <div style="padding:18px 24px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between">
+            <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;color:rgba(0,0,0,0.88)">회원 등급 변경</div>
+            <button style="background:transparent;border:none;cursor:pointer;color:rgba(0,0,0,0.45);font-size:18px;width:28px;height:28px;border-radius:6px;display:grid;place-items:center">✕</button>
+          </div>
+          <div style="padding:24px">
+            <p style="margin:0;font-size:13px;color:rgba(0,0,0,0.65);line-height:1.6">SILVER → GOLD 로 변경합니다. 변경 시 즉시 적용되며 알림이 전송됩니다.</p>
+          </div>
+          <div style="padding:14px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:8px">
+            <button style="background:transparent;color:rgba(0,0,0,0.88);border:1px solid #d9d9d9;border-radius:6px;padding:6px 14px;font-weight:500;cursor:pointer;font-family:inherit;font-size:13px">취소</button>
+            <button style="background:#5B4EA8;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-weight:500;cursor:pointer;font-family:inherit;font-size:13px">변경</button>
+          </div>
+        </div>
+
+        <h3 class="sub">Toast · Notice</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;max-width:420px;margin-bottom:14px">
+          <div style="background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.08);padding:12px 14px;display:flex;align-items:center;gap:10px;border-left:3px solid #1F8F3F">
+            <svg width="18" height="18" viewbox="0 0 20 20" fill="none" stroke="#1F8F3F" stroke-width="2"><path d="M4 10l4 4 8-8"/></svg>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">등급 변경 완료</div>
+              <div style="font-size:11.5px;color:rgba(0,0,0,0.45);margin-top:2px">sato_ken_99 · SILVER → GOLD</div>
+            </div>
+            <button style="background:transparent;border:none;color:rgba(0,0,0,0.45);cursor:pointer;font-size:14px">✕</button>
+          </div>
+          <div style="background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.08);padding:12px 14px;display:flex;align-items:center;gap:10px;border-left:3px solid #D70015">
+            <svg width="18" height="18" viewbox="0 0 20 20" fill="none" stroke="#D70015" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M10 6v4M10 13.5v.5"/></svg>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">변경 실패</div>
+              <div style="font-size:11.5px;color:rgba(0,0,0,0.45);margin-top:2px">네트워크 오류 — 잠시 후 다시 시도하세요</div>
+            </div>
+            <button style="background:transparent;border:none;color:rgba(0,0,0,0.45);cursor:pointer;font-size:14px">✕</button>
+          </div>
+        </div>
+
+        <h3 class="sub">tokens.css 안의 component-scope 규칙</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>scope</th><th>적용</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">.ant-modal-body</td><td class="mono">padding: var(--rb-sp-6) !important</td><td>24px 통일</td></tr>
+            <tr><td class="mono">.ant-drawer-body</td><td class="mono">padding: var(--rb-sp-6) !important</td><td>24px</td></tr>
+            <tr><td class="mono">.ant-card-body</td><td class="mono">padding: sp-5 sp-6 !important</td><td>20px ↕ · 24px ↔</td></tr>
+          </tbody>
+        </table>
+        <p class="sec__sub" style="margin:14px 0 0;font-size:12px">HB-3 ALLOWED — antd component 클래스 안 한정. <code>!important</code> 는 antd 인라인 스타일 우선순위 문제 회피용.</p>
+      </div>
+    </section>
+
+    <!-- =================== PART 3 · PATTERNS =================== -->
+    <section class="part" id="part-3">
+      <header class="part__head">
+        <div class="part__num">Part 3</div>
+        <h2 class="part__title">Patterns</h2>
+        <p class="part__sub">Foundations + Components 를 조합한 의미적 패턴 — 상태 표시, 위험도, 랭킹, 빈/에러 화면, 인터랙션 상태.</p>
+      </header>
+
+      <div class="sec" id="s-3-1">
+        <div class="sec__head"><span class="sec__num">3.1</span><h2 class="sec__title">Status</h2></div>
+        <p class="sec__sub">Success / Warning / Error / Info — 4채널의 의미와 사용 시점을 명확히 분리. 같은 hex 라도 의미 컨텍스트가 다르면 다른 토큰을 써야 함.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:90px">채널</th><th>의미</th><th>전형적 사례</th><th>피해야 할 사용</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#34C759"></span><b>Success</b></span></td>
+              <td>완료된 긍정 결과</td>
+              <td>승인 완료 · 정상 결제 · 수익 양수 · 신뢰 등급</td>
+              <td>'진행 중' (→ Info), '안전' 위험도 (→ Risk-1)</td>
+            </tr>
+            <tr>
+              <td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#FF9500"></span><b>Warning</b></span></td>
+              <td>주의 필요 / 보류</td>
+              <td>검토 대기 · 미완료 · 한도 임박 · 만료 예정</td>
+              <td>'실패' (→ Error), '중간 위험' (→ Risk-3)</td>
+            </tr>
+            <tr>
+              <td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#FF3B30"></span><b>Error</b></span></td>
+              <td>실패 / 거부 / 시스템 오류</td>
+              <td>거부 처리 · 네트워크 실패 · 입력 오류</td>
+              <td>'고위험 회원' (→ Risk-5), '주의 권고'</td>
+            </tr>
+            <tr>
+              <td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#007AFF"></span><b>Info</b></span></td>
+              <td>중성 안내 / 진행 / 신규</td>
+              <td>신규 가입 · 진행 중 · 안내 메시지 · 도움말</td>
+              <td>'완료' (→ Success), 일반 본문 강조</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">결정 트리 — Status vs Risk vs Action</h3>
+        <p class="sec__sub" style="margin:0">"위험"이라는 단어가 두 곳에서 쓰입니다: 시스템 실패(Error) vs 회원 위험도(Risk-5). 같은 색을 쓰면 의미가 흐려지므로 <b>tokens.css 에서 분리</b>되어 있음 — Error 는 채도 100% systemRed, Risk-5 는 채도 낮은 tint(#FCA5A5).</p>
+      </div>
+
+      <div class="sec" id="s-3-2">
+        <div class="sec__head"><span class="sec__num">3.2</span><h2 class="sec__title">Risk · 5단계</h2></div>
+        <p class="sec__sub">회원 위험도 / 거래 의심도 히트맵. 모든 단계가 light tint 라 검정 본문(0.88)을 위에 얹어도 가독성 확보. cell 단독으로 색만 보이는 경우 의미 텍스트도 같이 표기 필수.</p>
+
+        <h3 class="sub">실제 적용 — 회원 카드 위 위험도 표시</h3>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px">
+          <div style="background:#F0F9FF;padding:14px;border-radius:8px">
+            <div style="font-size:10.5px;font-weight:700;color:rgba(0,0,0,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Risk 1</div>
+            <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">jp_player_99</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">신규 · 거래 12회</div>
+          </div>
+          <div style="background:#FEF3C7;padding:14px;border-radius:8px">
+            <div style="font-size:10.5px;font-weight:700;color:rgba(0,0,0,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Risk 2</div>
+            <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">cho_min_89</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">평균 거래 빈도</div>
+          </div>
+          <div style="background:#FED7AA;padding:14px;border-radius:8px">
+            <div style="font-size:10.5px;font-weight:700;color:rgba(0,0,0,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Risk 3</div>
+            <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">noon_hunter</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">패턴 의심 1건</div>
+          </div>
+          <div style="background:#FECACA;padding:14px;border-radius:8px">
+            <div style="font-size:10.5px;font-weight:700;color:rgba(0,0,0,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Risk 4</div>
+            <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">sato_ken_99</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">고액 인출 3건</div>
+          </div>
+          <div style="background:#FCA5A5;padding:14px;border-radius:8px">
+            <div style="font-size:10.5px;font-weight:700;color:rgba(0,0,0,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Risk 5</div>
+            <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88)">tanaka_88</div>
+            <div style="font-size:11px;color:rgba(0,0,0,0.45);margin-top:2px">긴급 검토 필요</div>
+          </div>
+        </div>
+        <p class="sec__sub" style="margin:0;font-size:12px">색만으로 위험도를 표시하지 않음 — 항상 "Risk N" 레이블 + 의미 텍스트 동반 (A11y 색맹 대응).</p>
+      </div>
+
+      <div class="sec" id="s-3-3">
+        <div class="sec__head"><span class="sec__num">3.3</span><h2 class="sec__title">Ranking · 1·2·3위</h2></div>
+        <p class="sec__sub">Cool Premium (Q2=D) — Indigo · Cyan · Slate. 4위 이하는 surface-1 + 회색 텍스트로 자연 fade-out.</p>
+
+        <div style="background:#fff;border:1px solid #f0f0f0;border-radius:10px;overflow:hidden;margin-bottom:14px">
+          <div style="display:grid;grid-template-columns:48px 1fr auto auto;gap:16px;padding:14px 18px;align-items:center;border-bottom:1px solid #f0f0f0">
+            <div style="width:40px;height:40px;border-radius:10px;background:#E0E7FF;color:#4F46E5;display:grid;place-items:center;font-family:var(--book-mono);font-weight:800;font-size:18px">1</div>
+            <div><div class="mono" style="font-weight:600">vip_whale_01</div><div style="font-size:11px;color:rgba(0,0,0,0.45)">박철수 · VIP</div></div>
+            <div class="mono" style="font-variant-numeric:tabular-nums;font-weight:700">+₩24,200,000</div>
+            <span style="background:#E0E7FF;color:#4F46E5;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700">+13.4%</span>
+          </div>
+          <div style="display:grid;grid-template-columns:48px 1fr auto auto;gap:16px;padding:14px 18px;align-items:center;border-bottom:1px solid #f0f0f0">
+            <div style="width:40px;height:40px;border-radius:10px;background:#CFFAFE;color:#0891B2;display:grid;place-items:center;font-family:var(--book-mono);font-weight:800;font-size:18px">2</div>
+            <div><div class="mono" style="font-weight:600">yamada_kr</div><div style="font-size:11px;color:rgba(0,0,0,0.45)">야마다 류 · PLATINUM</div></div>
+            <div class="mono" style="font-variant-numeric:tabular-nums;font-weight:700">+₩6,420,000</div>
+            <span style="background:#CFFAFE;color:#0891B2;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700">+15.0%</span>
+          </div>
+          <div style="display:grid;grid-template-columns:48px 1fr auto auto;gap:16px;padding:14px 18px;align-items:center;border-bottom:1px solid #f0f0f0">
+            <div style="width:40px;height:40px;border-radius:10px;background:#E2E8F0;color:#475569;display:grid;place-items:center;font-family:var(--book-mono);font-weight:800;font-size:18px">3</div>
+            <div><div class="mono" style="font-weight:600">park_jjun</div><div style="font-size:11px;color:rgba(0,0,0,0.45)">박지원 · GOLD</div></div>
+            <div class="mono" style="font-variant-numeric:tabular-nums;font-weight:700">+₩3,140,000</div>
+            <span style="background:#E2E8F0;color:#475569;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700">+12.8%</span>
+          </div>
+          <div style="display:grid;grid-template-columns:48px 1fr auto auto;gap:16px;padding:14px 18px;align-items:center;color:rgba(0,0,0,0.65)">
+            <div style="width:40px;height:40px;border-radius:10px;background:#F8FAFC;color:rgba(0,0,0,0.45);display:grid;place-items:center;font-family:var(--book-mono);font-weight:700;font-size:14px">4</div>
+            <div><div class="mono">k_dragon_jp</div><div style="font-size:11px;color:rgba(0,0,0,0.45)">김민수 · GOLD</div></div>
+            <div class="mono" style="font-variant-numeric:tabular-nums">+₩2,180,000</div>
+            <span class="ghost" style="font-size:11px">+14.3%</span>
+          </div>
+        </div>
+
+        <table class="tok-tbl">
+          <thead><tr><th>순위</th><th>bg</th><th>fg</th><th>의미</th></tr></thead>
+          <tbody>
+            <tr><td>1위</td><td class="mono">#E0E7FF</td><td class="mono">#4F46E5</td><td>Indigo — 최상위 강조</td></tr>
+            <tr><td>2위</td><td class="mono">#CFFAFE</td><td class="mono">#0891B2</td><td>Cyan — 보조 상위</td></tr>
+            <tr><td>3위</td><td class="mono">#E2E8F0</td><td class="mono">#475569</td><td>Slate — 중성 상위</td></tr>
+            <tr><td>4위+</td><td class="mono">--rb-surface-2</td><td class="mono">--rb-text-secondary</td><td>fade out</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-3-4">
+        <div class="sec__head"><span class="sec__num">3.4</span><h2 class="sec__title">Empty · Error · Loading</h2></div>
+        <p class="sec__sub">데이터 부재 / 시스템 실패 / 로딩 중 3 패턴. 각각 다른 톤으로 분리 — 빈 상태는 중성, 에러는 Error 색, 로딩은 스켈레톤.</p>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+          <!-- Empty -->
+          <div style="background:#fff;border:1px solid #f0f0f0;border-radius:10px;padding:40px 24px;text-align:center">
+            <div style="width:48px;height:48px;border-radius:50%;background:#f8fafc;margin:0 auto 14px;display:grid;place-items:center;color:rgba(0,0,0,0.45)">
+              <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7"/></svg>
+            </div>
+            <div style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.88);margin-bottom:4px">데이터 없음</div>
+            <div style="font-size:11.5px;color:rgba(0,0,0,0.45);line-height:1.5">조건에 맞는 회원이 없습니다.<br/>필터를 조정해 보세요.</div>
+            <div class="mono ghost" style="font-size:10px;margin-top:14px">--rb-text-tertiary · --rb-surface-2</div>
+          </div>
+          <!-- Error -->
+          <div style="background:#fff;border:1px solid #f0f0f0;border-radius:10px;padding:40px 24px;text-align:center">
+            <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,59,48,0.10);margin:0 auto 14px;display:grid;place-items:center;color:#D70015">
+              <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/></svg>
+            </div>
+            <div style="font-size:13px;font-weight:600;color:#D70015;margin-bottom:4px">불러오기 실패</div>
+            <div style="font-size:11.5px;color:rgba(0,0,0,0.45);line-height:1.5">네트워크 오류가 발생했습니다.<br/>잠시 후 다시 시도하세요.</div>
+            <button style="margin-top:14px;background:transparent;color:#D70015;border:1px solid #D70015;border-radius:6px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer">재시도</button>
+            <div class="mono ghost" style="font-size:10px;margin-top:10px">--rb-error-dark</div>
+          </div>
+          <!-- Loading -->
+          <div style="background:#fff;border:1px solid #f0f0f0;border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:10px">
+            <div style="height:14px;background:linear-gradient(90deg,#f0f0f0,#fafafa,#f0f0f0);background-size:200% 100%;animation:sk 1.5s ease-in-out infinite;border-radius:4px;width:60%"></div>
+            <div style="height:14px;background:linear-gradient(90deg,#f0f0f0,#fafafa,#f0f0f0);background-size:200% 100%;animation:sk 1.5s ease-in-out infinite;border-radius:4px;width:90%"></div>
+            <div style="height:14px;background:linear-gradient(90deg,#f0f0f0,#fafafa,#f0f0f0);background-size:200% 100%;animation:sk 1.5s ease-in-out infinite;border-radius:4px;width:75%"></div>
+            <div style="height:14px;background:linear-gradient(90deg,#f0f0f0,#fafafa,#f0f0f0);background-size:200% 100%;animation:sk 1.5s ease-in-out infinite;border-radius:4px;width:50%"></div>
+            <div style="font-size:11.5px;color:rgba(0,0,0,0.45);margin-top:8px;text-align:center">불러오는 중…</div>
+            <div class="mono ghost" style="font-size:10px;text-align:center">skeleton · 1.5s shimmer</div>
+          </div>
+        </div>
+        <style>@keyframes sk { 0%, 100% { background-position: 200% 0; } 50% { background-position: -200% 0; } }</style>
+      </div>
+
+      <div class="sec" id="s-3-5">
+        <div class="sec__head"><span class="sec__num">3.5</span><h2 class="sec__title">States · Focus</h2></div>
+        <p class="sec__sub">hover · active · disabled · focus-visible 4 상태의 시각 처리 패턴. 모든 인터랙티브 요소는 4 상태 모두 정의되어야 함.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th>상태</th><th>시각 처리</th><th>토큰</th><th>키보드 대응</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>default</b></td>
+              <td>기본 컬러</td>
+              <td class="mono">var(--rb-*)</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td><b>hover</b></td>
+              <td>색 변화 + transition</td>
+              <td class="mono">--rb-purple-hover · transition motion-quick</td>
+              <td>마우스에만 적용 — 터치 디바이스 hover stuck 금지</td>
+            </tr>
+            <tr>
+              <td><b>active</b></td>
+              <td>더 어두운 색 + scale 0.98 옵션</td>
+              <td class="mono">--rb-purple-active</td>
+              <td>:active 만 (focus 와 분리)</td>
+            </tr>
+            <tr>
+              <td><b>focus-visible</b></td>
+              <td>brand purple ring 3px</td>
+              <td class="mono">outline: 2px solid var(--rb-purple)<br/>outline-offset: 2px</td>
+              <td><b>키보드 Tab 만 표시</b> — :focus 가 아닌 :focus-visible 사용</td>
+            </tr>
+            <tr>
+              <td><b>disabled</b></td>
+              <td>opacity 0.4 OR 전용 색</td>
+              <td class="mono">--rb-text-disabled · --rb-purple-soft</td>
+              <td>cursor: not-allowed · aria-disabled="true"</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">실제 인터랙티브 상태 미리보기</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button style="background:#5B4EA8;color:#fff;border:none;border-radius:6px;padding:6px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer">default</button>
+          <button style="background:#7567C9;color:#fff;border:none;border-radius:6px;padding:6px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer">hover</button>
+          <button style="background:#4A3E91;color:#fff;border:none;border-radius:6px;padding:6px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer">active</button>
+          <button style="background:#5B4EA8;color:#fff;border:none;border-radius:6px;padding:6px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer;outline:2px solid #5B4EA8;outline-offset:2px">focus</button>
+          <button style="background:#A097C2;color:#fff;border:none;border-radius:6px;padding:6px 14px;font:inherit;font-weight:500;font-size:13px;cursor:not-allowed">disabled</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PART 4 · STANDARDS =================== -->
+    <section class="part" id="part-4">
+      <header class="part__head">
+        <div class="part__num">Part 4</div>
+        <h2 class="part__title">Standards</h2>
+        <p class="part__sub">A11y · 토큰 네이밍 · NocoBase HB-3 제약 · DO/DON'T — 시스템이 무너지지 않도록 지키는 규칙.</p>
+      </header>
+
+      <div class="sec" id="s-4-1">
+        <div class="sec__head"><span class="sec__num">4.1</span><h2 class="sec__title">A11y · WCAG</h2></div>
+        <p class="sec__sub">최소 기준 <b>WCAG 2.1 AA</b>. 모든 body 텍스트 4.5:1, 큰 텍스트 3:1, UI 컴포넌트 3:1.</p>
+
+        <h3 class="sub">대비비 — 합격/실패 일람</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>조합</th><th>대비비</th><th>판정</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">text-primary on surface-1</td><td class="mono">17.40 : 1</td><td style="color:#1F8F3F;font-weight:700">AAA ✓</td><td>본문</td></tr>
+            <tr><td class="mono">text-secondary on surface-1</td><td class="mono">8.06 : 1</td><td style="color:#1F8F3F;font-weight:700">AAA ✓</td><td>보조 본문</td></tr>
+            <tr><td class="mono">text-tertiary on surface-1</td><td class="mono">4.55 : 1</td><td style="color:#1F8F3F;font-weight:700">AA ✓</td><td>label · meta</td></tr>
+            <tr><td class="mono">text-disabled on surface-1</td><td class="mono">2.18 : 1</td><td style="color:rgba(0,0,0,0.45);font-weight:700">N/A</td><td>비활성 (대비 면제)</td></tr>
+            <tr><td class="mono">purple on white</td><td class="mono">7.16 : 1</td><td style="color:#1F8F3F;font-weight:700">AAA ✓</td><td>브랜드 텍스트</td></tr>
+            <tr><td class="mono" style="color:#D70015">success on white</td><td class="mono">2.06 : 1</td><td style="color:#D70015;font-weight:700">FAIL ✗</td><td>fill 위 텍스트 금지 — <b>-dark 사용</b></td></tr>
+            <tr><td class="mono">success-dark on white</td><td class="mono">4.15 : 1</td><td style="color:#1F8F3F;font-weight:700">AA ✓</td><td>본문 / 링크</td></tr>
+            <tr><td class="mono">warning-dark on white</td><td class="mono">4.24 : 1</td><td style="color:#1F8F3F;font-weight:700">AA ✓</td><td>본문</td></tr>
+            <tr><td class="mono">error-dark on white</td><td class="mono">5.38 : 1</td><td style="color:#1F8F3F;font-weight:700">AA ✓</td><td>본문 / 링크</td></tr>
+            <tr><td class="mono">info-dark on white</td><td class="mono">7.56 : 1</td><td style="color:#1F8F3F;font-weight:700">AAA ✓</td><td>본문 / 링크</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">필수 체크리스트</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>항목</th><th>구현</th></tr></thead>
+          <tbody>
+            <tr><td>색만으로 상태 표시 금지</td><td>색 + 텍스트 레이블 + 아이콘 3중 표시 (Risk-5 → "매우 위험 / Critical / 🔴")</td></tr>
+            <tr><td>Focus visible</td><td><code>:focus-visible</code> 만 사용 (마우스 focus 무시) · outline 2px brand purple · offset 2px</td></tr>
+            <tr><td>최소 hit target</td><td>버튼 32×32 · 모바일 44×44</td></tr>
+            <tr><td>reduce-motion</td><td>tokens.css 내 <code>@media (prefers-reduced-motion: reduce)</code> 자동 적용 → 0.01ms</td></tr>
+            <tr><td>aria-* 의무</td><td>icon-only 버튼 <code>aria-label</code> · modal <code>aria-modal="true"</code> · live region for toast</td></tr>
+            <tr><td>키보드 네비</td><td>Tab 순서 시각 흐름 일치 · Esc 모달 닫기 · Enter 확인</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-4-2">
+        <div class="sec__head"><span class="sec__num">4.2</span><h2 class="sec__title">Naming · 토큰 규칙</h2></div>
+        <p class="sec__sub">모든 토큰은 <code>--rb-{category}-{name}-{variant}</code> 패턴. 헬퍼 클래스는 <code>.rb-{component}-{variant}</code>.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:120px">레벨</th><th>예시</th><th>규칙</th></tr></thead>
+          <tbody>
+            <tr><td><b>prefix</b></td><td class="mono">--rb-*</td><td>모두 <code>--rb-</code> 시작. NocoBase 기본 <code>--ant-*</code> 와 격리.</td></tr>
+            <tr><td><b>category</b></td><td class="mono">purple · text · surface · sp · fs · lh · ls · fw · motion · ease · chart · risk · success/warning/error/info</td><td>최상위 카테고리는 짧은 단어 1–2개.</td></tr>
+            <tr><td><b>name</b></td><td class="mono">primary · hover · base · dark · h1 · cat-1</td><td>의미 이름 (값을 직접 표현하지 않음 — "blue-500" 같은 이름 금지).</td></tr>
+            <tr><td><b>variant</b></td><td class="mono">-soft · -light · -dark · -hover · -active · -bg-medium</td><td>같은 메인 색의 변형은 dash 로 연결.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">DO — 의미 기반</h3>
+        <div style="background:#E3F9E6;border-left:3px solid #1F8F3F;border-radius:8px;padding:14px 16px;margin-bottom:10px">
+          <div class="mono" style="font-size:12.5px;font-weight:600;color:#0F5132;line-height:1.7">
+            --rb-purple<br/>
+            --rb-success-dark<br/>
+            --rb-text-tertiary<br/>
+            --rb-sp-4<br/>
+            --rb-chart-cat-1
+          </div>
+        </div>
+
+        <h3 class="sub">DON'T — 값 기반 / 모호</h3>
+        <div style="background:#FFE4E1;border-left:3px solid #D70015;border-radius:8px;padding:14px 16px">
+          <div class="mono" style="font-size:12.5px;font-weight:600;color:#7A1F18;line-height:1.7">
+            --rb-5B4EA8 &nbsp;<span style="font-family:inherit;font-weight:400">← 값을 이름에</span><br/>
+            --rb-blue &nbsp;<span style="font-family:inherit;font-weight:400">← 보라인데 blue?</span><br/>
+            --color-primary &nbsp;<span style="font-family:inherit;font-weight:400">← prefix 누락</span><br/>
+            --rb-16 &nbsp;<span style="font-family:inherit;font-weight:400">← 의미 없음 (=sp-4)</span><br/>
+            --rb-default &nbsp;<span style="font-family:inherit;font-weight:400">← 무엇의 default?</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="s-4-3">
+        <div class="sec__head"><span class="sec__num">4.3</span><h2 class="sec__title">HB-3 · NocoBase 제약</h2></div>
+        <p class="sec__sub">NocoBase Plugin globalStyle 환경에서 사용 가능한 CSS 패턴 명세. 위반 시 빌드 audit 실패.</p>
+
+        <h3 class="sub">✅ ALLOWED</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>패턴</th><th>예시</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">:root { --rb-* }</td><td class="mono">--rb-purple: #5B4EA8</td></tr>
+            <tr><td class="mono">.rb-* { ... }</td><td class="mono">.rb-btn-primary { background: var(--rb-purple) }</td></tr>
+            <tr><td class="mono">.ant-{component}-body { padding }</td><td class="mono">.ant-modal-body { padding: var(--rb-sp-6) }</td></tr>
+            <tr><td class="mono">body, body * { font-family !important }</td><td class="mono">§13.11 폰트 단일 예외</td></tr>
+            <tr><td class="mono">@media (prefers-reduced-motion)</td><td class="mono">A11y 표준 예외 (universal selector OK)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">❌ FORBIDDEN</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>패턴</th><th>이유</th><th>대안</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">body { background: ... }</td><td>비-폰트 글로벌 규칙</td><td>page-specific 컨테이너 클래스 사용</td></tr>
+            <tr><td class="mono">html { ... }</td><td>HB-3 금지</td><td><code>:root</code> 로 토큰만</td></tr>
+            <tr><td class="mono">* { ... } (A11y 외)</td><td>universal selector</td><td>구체적 클래스로 명시</td></tr>
+            <tr><td class="mono">@font-face { src: url(...) }</td><td>FOIT / CDN 위험</td><td>plugin webpack 번들로 처리</td></tr>
+            <tr><td class="mono">@import url(http://...)</td><td>외부 의존</td><td>plugin 내부 번들</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Audit 명령 — 0건이어야 통과</h3>
+        <div style="background:#26215C;color:#DFDAE8;border-radius:10px;padding:16px 20px;font-family:var(--book-mono);font-size:12px;line-height:1.7">
+          <span style="color:#A097C2"># 비-폰트 body 규칙 검사</span><br/>
+          grep -rE 'body\s*\{[^}]*(background|color|border)' globalStyle/<br/><br/>
+          <span style="color:#A097C2"># 외부 폰트 / import 검사</span><br/>
+          grep -rE '@font-face|@import\s+url\(http' globalStyle/<br/><br/>
+          <span style="color:#A097C2"># universal selector 검사 (reduce-motion 제외)</span><br/>
+          grep -rE '^\s*\*\s*\{' globalStyle/ | grep -v 'prefers-reduced-motion'
+        </div>
+      </div>
+
+      <div class="sec" id="s-4-4">
+        <div class="sec__head"><span class="sec__num">4.4</span><h2 class="sec__title">DO · DON'T</h2></div>
+        <p class="sec__sub">실수하기 쉬운 패턴 + 권장 대안. 디자인 검수 시 가장 자주 지적되는 항목.</p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <!-- DO -->
+          <div>
+            <h3 class="sub" style="color:#1F8F3F;margin-top:0">✅ DO</h3>
+            <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:rgba(0,0,0,0.88)">
+              <li>토큰 var() 사용 — <code>color: var(--rb-purple)</code></li>
+              <li>흰 배경 본문은 <code>-dark</code> 변형 — error → error-dark</li>
+              <li>숫자는 mono + tabular-nums</li>
+              <li>tag 의 위/검정 본문은 tokens.css 정의 그대로</li>
+              <li>4pt grid 안에서 padding 선택 (sp-1..8)</li>
+              <li>radius 5단 중 하나만 사용</li>
+              <li>인터랙티브에 hover · active · focus · disabled 4 상태</li>
+              <li>색 + 텍스트 + 아이콘 3중 표시 (Risk · Status)</li>
+              <li>icon currentColor 상속</li>
+              <li>버튼은 화면당 primary 1개</li>
+            </ul>
+          </div>
+
+          <!-- DON'T -->
+          <div>
+            <h3 class="sub" style="color:#D70015;margin-top:0">❌ DON'T</h3>
+            <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:rgba(0,0,0,0.88)">
+              <li>인라인 hex 직접 입력 — <code>color: #5B4EA8</code></li>
+              <li>흰 배경 위 status main 색 그대로 본문</li>
+              <li>숫자에 var sans + 불규칙 polyglot</li>
+              <li>tag 위 본문색을 별도 override</li>
+              <li>임의 padding (15px, 18px, 22px 등) </li>
+              <li>radius 16px · 20px · 50% 등 새 값</li>
+              <li>:hover 만 정의하고 focus 누락</li>
+              <li>위험도를 색만으로 표현 (색맹 FAIL)</li>
+              <li>icon fill 강제 (status 색 깨짐)</li>
+              <li>primary 버튼 여러 개 — focus 분산</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PART 5 · REFERENCE =================== -->
+    <section class="part" id="part-5">
+      <header class="part__head">
+        <div class="part__num">Part 5</div>
+        <h2 class="part__title">Reference</h2>
+        <p class="part__sub">전체 토큰 표 · 마이그레이션 매핑 · 결정 히스토리 · 용어집.</p>
+      </header>
+
+      <div class="sec" id="s-5-1">
+        <div class="sec__head"><span class="sec__num">5.1</span><h2 class="sec__title">전체 토큰 표</h2><span class="sec__tag">88 토큰</span></div>
+        <p class="sec__sub">tokens.css 의 모든 토큰을 카테고리별 정렬. SSOT 원본은 <code>tokens.css</code> 파일 — 본 표는 빠른 참조용.</p>
+
+        <h3 class="sub">Brand · Purple (6)</h3>
+        <table class="tok-tbl">
+          <thead><tr><th></th><th>토큰</th><th>값</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr><td class="chip-cell"><span class="ch" style="background:#5B4EA8"></span></td><td class="mono">--rb-purple</td><td class="mono">#5B4EA8</td><td>브랜드 기본</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#7567C9"></span></td><td class="mono">--rb-purple-hover</td><td class="mono">#7567C9</td><td>hover</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#4A3E91"></span></td><td class="mono">--rb-purple-active</td><td class="mono">#4A3E91</td><td>pressed</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#DFDAE8"></span></td><td class="mono">--rb-purple-light</td><td class="mono">#DFDAE8</td><td>선택 행 · soft tint</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#A097C2"></span></td><td class="mono">--rb-purple-soft</td><td class="mono">#A097C2</td><td>disabled fill</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#26215C"></span></td><td class="mono">--rb-purple-dark</td><td class="mono">#26215C</td><td>강조 텍스트</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Text · rgba (4)</h3>
+        <table class="tok-tbl">
+          <thead><tr><th></th><th>토큰</th><th>값</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr><td class="chip-cell"><span class="ch" style="background:rgba(0,0,0,0.88)"></span></td><td class="mono">--rb-text-primary</td><td class="mono">rgba(0,0,0,0.88)</td><td>본문</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:rgba(0,0,0,0.65)"></span></td><td class="mono">--rb-text-secondary</td><td class="mono">rgba(0,0,0,0.65)</td><td>보조 본문</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:rgba(0,0,0,0.45)"></span></td><td class="mono">--rb-text-tertiary</td><td class="mono">rgba(0,0,0,0.45)</td><td>label · meta</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:rgba(0,0,0,0.25)"></span></td><td class="mono">--rb-text-disabled</td><td class="mono">rgba(0,0,0,0.25)</td><td>비활성</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Surface · Border (4)</h3>
+        <table class="tok-tbl">
+          <thead><tr><th></th><th>토큰</th><th>값</th></tr></thead>
+          <tbody>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FFFFFF;border:1px solid #E4E4E7"></span></td><td class="mono">--rb-surface-1</td><td class="mono">#FFFFFF</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#F8FAFC;border:1px solid #E4E4E7"></span></td><td class="mono">--rb-surface-2</td><td class="mono">#F8FAFC</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#F0F0F0"></span></td><td class="mono">--rb-border-light</td><td class="mono">#F0F0F0</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#D9D9D9"></span></td><td class="mono">--rb-border-medium</td><td class="mono">#D9D9D9</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Status · iOS Fill + Dark (8)</h3>
+        <table class="tok-tbl">
+          <thead><tr><th></th><th>토큰</th><th>값</th><th>AA on white</th></tr></thead>
+          <tbody>
+            <tr><td class="chip-cell"><span class="ch" style="background:#34C759"></span></td><td class="mono">--rb-success</td><td class="mono">#34C759</td><td class="ghost">fill only</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#1F8F3F"></span></td><td class="mono">--rb-success-dark</td><td class="mono">#1F8F3F</td><td>4.15 : 1 ✓</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FF9500"></span></td><td class="mono">--rb-warning</td><td class="mono">#FF9500</td><td class="ghost">fill only</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#B26A00"></span></td><td class="mono">--rb-warning-dark</td><td class="mono">#B26A00</td><td>4.24 : 1 ✓</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FF3B30"></span></td><td class="mono">--rb-error</td><td class="mono">#FF3B30</td><td class="ghost">fill only</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#D70015"></span></td><td class="mono">--rb-error-dark</td><td class="mono">#D70015</td><td>5.38 : 1 ✓</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#007AFF"></span></td><td class="mono">--rb-info</td><td class="mono">#007AFF</td><td class="ghost">fill only</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#0040DD"></span></td><td class="mono">--rb-info-dark</td><td class="mono">#0040DD</td><td>7.56 : 1 ✓</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Risk (5) · Chart (18)</h3>
+        <table class="tok-tbl">
+          <thead><tr><th></th><th>토큰</th><th>값</th></tr></thead>
+          <tbody>
+            <tr><td class="chip-cell"><span class="ch" style="background:#F0F9FF"></span></td><td class="mono">--rb-risk-1</td><td class="mono">#F0F9FF</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FEF3C7"></span></td><td class="mono">--rb-risk-2</td><td class="mono">#FEF3C7</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FED7AA"></span></td><td class="mono">--rb-risk-3</td><td class="mono">#FED7AA</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FECACA"></span></td><td class="mono">--rb-risk-4</td><td class="mono">#FECACA</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FCA5A5"></span></td><td class="mono">--rb-risk-5</td><td class="mono">#FCA5A5</td></tr>
+            <tr><td colspan="3" style="background:var(--rb-surface-2);font-family:var(--book-mono);font-size:10.5px;color:var(--book-text-faint);font-weight:700;letter-spacing:0.08em;text-transform:uppercase">— Chart · Categorical (8) —</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#5B4EA8"></span></td><td class="mono">--rb-chart-cat-1</td><td class="mono">#5B4EA8</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#34C759"></span></td><td class="mono">--rb-chart-cat-2</td><td class="mono">#34C759</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FF9500"></span></td><td class="mono">--rb-chart-cat-3</td><td class="mono">#FF9500</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FF3B30"></span></td><td class="mono">--rb-chart-cat-4</td><td class="mono">#FF3B30</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#007AFF"></span></td><td class="mono">--rb-chart-cat-5</td><td class="mono">#007AFF</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#AF52DE"></span></td><td class="mono">--rb-chart-cat-6</td><td class="mono">#AF52DE</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FF2D92"></span></td><td class="mono">--rb-chart-cat-7</td><td class="mono">#FF2D92</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#5AC8FA"></span></td><td class="mono">--rb-chart-cat-8</td><td class="mono">#5AC8FA</td></tr>
+            <tr><td colspan="3" style="background:var(--rb-surface-2);font-family:var(--book-mono);font-size:10.5px;color:var(--book-text-faint);font-weight:700;letter-spacing:0.08em;text-transform:uppercase">— Chart · Sequential (5) —</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#EEE9F7"></span></td><td class="mono">--rb-chart-seq-1</td><td class="mono">#EEE9F7</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#C5B8E0"></span></td><td class="mono">--rb-chart-seq-2</td><td class="mono">#C5B8E0</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#9C87C9"></span></td><td class="mono">--rb-chart-seq-3</td><td class="mono">#9C87C9</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#7256B2"></span></td><td class="mono">--rb-chart-seq-4</td><td class="mono">#7256B2</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#3E3582"></span></td><td class="mono">--rb-chart-seq-5</td><td class="mono">#3E3582</td></tr>
+            <tr><td colspan="3" style="background:var(--rb-surface-2);font-family:var(--book-mono);font-size:10.5px;color:var(--book-text-faint);font-weight:700;letter-spacing:0.08em;text-transform:uppercase">— Chart · Diverging (5) —</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#D70015"></span></td><td class="mono">--rb-chart-div-neg</td><td class="mono">#D70015</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#FF8A80"></span></td><td class="mono">--rb-chart-div-neg-soft</td><td class="mono">#FF8A80</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#F5F5F5"></span></td><td class="mono">--rb-chart-div-zero</td><td class="mono">#F5F5F5</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#82B1FF"></span></td><td class="mono">--rb-chart-div-pos-soft</td><td class="mono">#82B1FF</td></tr>
+            <tr><td class="chip-cell"><span class="ch" style="background:#0040DD"></span></td><td class="mono">--rb-chart-div-pos</td><td class="mono">#0040DD</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Typography (29) · Spacing (8) · Motion (6) — 요약</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>그룹</th><th>토큰 수</th><th>값 범위</th></tr></thead>
+          <tbody>
+            <tr><td>font-size</td><td class="mono">10</td><td class="mono">11 → 30px</td></tr>
+            <tr><td>line-height</td><td class="mono">10</td><td class="mono">1.33 → 1.5714</td></tr>
+            <tr><td>letter-spacing</td><td class="mono">5</td><td class="mono">-0.03 → -0.01em</td></tr>
+            <tr><td>font-weight</td><td class="mono">4</td><td class="mono">400 / 500 / 600 / 700</td></tr>
+            <tr><td>spacing</td><td class="mono">8</td><td class="mono">4 → 40px (4pt grid)</td></tr>
+            <tr><td>motion duration</td><td class="mono">3</td><td class="mono">0.15 / 0.25 / 0.4s</td></tr>
+            <tr><td>ease curve</td><td class="mono">3</td><td class="mono">out · in · in-out</td></tr>
+          </tbody>
+        </table>
+        <p class="sec__sub" style="margin:14px 0 0;font-size:12px">합계 — <b>색 33 + 타입 29 + 스페이싱 8 + 모션 6 + risk 5 + chart 7개 (별도) = 88 토큰</b>. 정확한 값은 <code>tokens.css</code> 직접 참조.</p>
+      </div>
+
+      <div class="sec" id="s-5-2">
+        <div class="sec__head"><span class="sec__num">5.2</span><h2 class="sec__title">Migration map</h2></div>
+        <p class="sec__sub">기존 코드베이스의 hex / 외부 토큰 → Ruby Builder 토큰 매핑. Claude Code 등 자동화 도구에 그대로 제공 가능.</p>
+
+        <h3 class="sub">색상 매핑 — 단순 치환</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>기존 값</th><th>→ 대체</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">#5B4EA8 · #5b4ea8 · rgb(91,78,168)</td><td class="mono">var(--rb-purple)</td><td>brand</td></tr>
+            <tr><td class="mono">--ant-color-primary · $primary-color</td><td class="mono">var(--rb-purple)</td><td>antd alias</td></tr>
+            <tr><td class="mono">#34C759 (status 영역)</td><td class="mono">var(--rb-success)</td><td>fill 위 검정 본문</td></tr>
+            <tr><td class="mono">#34C759 (흰 배경 본문)</td><td class="mono">var(--rb-success-dark)</td><td>WCAG AA</td></tr>
+            <tr><td class="mono">#FF9500 (검토/주의)</td><td class="mono">var(--rb-warning) / -dark</td><td>fill / text</td></tr>
+            <tr><td class="mono">#FF3B30 (시스템 실패)</td><td class="mono">var(--rb-error) / -dark</td><td>fill / text</td></tr>
+            <tr><td class="mono">#FF3B30 (회원 위험도 5)</td><td class="mono">var(--rb-risk-5)</td><td>의미 분기 — 같은 hex 라도 다른 토큰</td></tr>
+            <tr><td class="mono">#000000 본문 / rgba(0,0,0,1)</td><td class="mono">var(--rb-text-primary)</td><td>rgba(0,0,0,0.88)</td></tr>
+            <tr><td class="mono">#F5F5F5 · #FAFAFA 회색 배경</td><td class="mono">var(--rb-surface-2)</td><td>#F8FAFC</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">스페이싱 매핑</h3>
+        <table class="tok-tbl">
+          <thead><tr><th>임의 값</th><th>→ 대체</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">4px / 5px</td><td class="mono">var(--rb-sp-1)</td></tr>
+            <tr><td class="mono">8px / 10px</td><td class="mono">var(--rb-sp-2)</td></tr>
+            <tr><td class="mono">12px / 14px</td><td class="mono">var(--rb-sp-3)</td></tr>
+            <tr><td class="mono">15px / 16px / 18px</td><td class="mono">var(--rb-sp-4)</td></tr>
+            <tr><td class="mono">20px / 22px</td><td class="mono">var(--rb-sp-5)</td></tr>
+            <tr><td class="mono">24px / 26px</td><td class="mono">var(--rb-sp-6)</td></tr>
+            <tr><td class="mono">30px / 32px / 34px</td><td class="mono">var(--rb-sp-7)</td></tr>
+            <tr><td class="mono">38px / 40px / 44px</td><td class="mono">var(--rb-sp-8)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Ambiguous — 컨텍스트 분기 필요</h3>
+        <div style="background:#FFF1DC;border-left:3px solid #B26A00;border-radius:8px;padding:14px 16px;font-size:12.5px;line-height:1.6;color:rgba(0,0,0,0.88)">
+          <b>#34C759</b> 가 두 의미로 쓰이면 자동 치환 ❌ — 인간 결정 필요<br/>
+          &nbsp;&nbsp;• Status 영역 안: <code>--rb-success</code> 또는 <code>-dark</code><br/>
+          &nbsp;&nbsp;• Risk 영역 안: <code>--rb-risk-1</code> 또는 <code>--rb-chart-cat-2</code><br/><br/>
+          <b>#5B4EA8</b> 도 brand 강조 / chart cat-1 두 컨텍스트 — 파일별 의도 확인 후 분기.
+        </div>
+      </div>
+
+      <div class="sec" id="s-5-3">
+        <div class="sec__head"><span class="sec__num">5.3</span><h2 class="sec__title">결정 히스토리 · ADR</h2></div>
+        <p class="sec__sub">v1.1.0 까지 누적된 주요 결정 — 왜 그렇게 결정했는지의 근거.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:90px">ADR</th><th>결정</th><th>근거</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">005</td><td>Brand A (Tinted) <b>#5B4EA8</b></td><td>iOS-Pure (B) 채택 시 M3 Deep Purple 식별성 손실. iOS 패턴은 컴포넌트 레이어에서 흡수.</td></tr>
+            <tr><td class="mono">018</td><td>Risk 5단계 fill bg</td><td>위험도는 텍스트 색이 아닌 fill bg 로 표현 — 회원 카드 전체가 한눈에 위험 레벨 인식 가능.</td></tr>
+            <tr><td class="mono">028</td><td>HB-3 NocoBase 제약 명세</td><td>plugin globalStyle 안전 패턴 명문화 — body 비-폰트 규칙 / html / * / @font-face / @import 금지.</td></tr>
+            <tr><td class="mono">v1.1.0</td><td>Status text variants (<code>-dark</code> 4종)</td><td>iOS systemColors 는 fill 전용. 흰 배경 위 본문/링크는 WCAG AA FAIL → 별도 dark variants 추가.</td></tr>
+            <tr><td class="mono">v1.1.0</td><td>Purple alias 3종</td><td>의미 이름(light/soft/dark) 로 선택 행 / disabled / 강조 텍스트 명확히 분기.</td></tr>
+            <tr><td class="mono">v1.1.0</td><td>Typography 29 토큰</td><td>antd 14px default 유지 + 한글 음수 letter-spacing 5단 추가 (Pretendard 너비 보정).</td></tr>
+            <tr><td class="mono">v1.1.0</td><td>Chart palette 18</td><td>Categorical / Sequential / Diverging 3 계열. cat-1 은 항상 brand purple 고정.</td></tr>
+            <tr><td class="mono">Q1</td><td>A. Tinted Purple 확정 (2026-05)</td><td>ADR-005 재확인.</td></tr>
+            <tr><td class="mono">Q2</td><td>D. Cool Premium Ranking</td><td>Indigo · Cyan · Slate — 시스템 외 색이지만 1·2·3위 한정 사용으로 격리.</td></tr>
+            <tr><td class="mono">Q3</td><td>B. iOS System Status</td><td>iOS systemColors 4종 통일 — Apple 표준 따름.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="s-5-4">
+        <div class="sec__head"><span class="sec__num">5.4</span><h2 class="sec__title">Glossary · 용어집</h2></div>
+        <p class="sec__sub">디자인 시스템 문서 안에서 자주 나오는 약어 / 용어 정의.</p>
+
+        <table class="tok-tbl">
+          <thead><tr><th style="width:130px">용어</th><th>정의</th></tr></thead>
+          <tbody>
+            <tr><td><b>SSOT</b></td><td>Single Source of Truth. 디자인 토큰의 단일 진실 공급원 — 이 책에서는 <code>tokens.css</code>.</td></tr>
+            <tr><td><b>ADR</b></td><td>Architecture Decision Record. 시스템 변경 결정의 근거 기록.</td></tr>
+            <tr><td><b>HB-3</b></td><td>Ruby Builder Plugin globalStyle 의 제약 명세 번호. ALLOWED / FORBIDDEN 패턴을 정의.</td></tr>
+            <tr><td><b>M3 Deep Purple</b></td><td>Material 3 의 Deep Purple 팔레트. brand <code>#5B4EA8</code> 의 색계.</td></tr>
+            <tr><td><b>NocoBase</b></td><td>본 어드민의 베이스 프레임워크 (v2.0.51). Ant Design 5 위에서 동작.</td></tr>
+            <tr><td><b>tinted bg</b></td><td>흐린 status 색 배경 (예: <code>--rb-success-bg</code>). 본문 텍스트 색은 같은 status 계열의 어두운 톤 사용.</td></tr>
+            <tr><td><b>fill</b></td><td>main status 색을 100% 채우는 배경 (예: tag · badge solid). 위 본문 색은 검정 0.88 또는 흰색으로 분기.</td></tr>
+            <tr><td><b>tabular-nums</b></td><td>숫자 너비를 동일하게 정렬하는 OpenType 기능. 표 cell · KPI · 통화 표기에 필수.</td></tr>
+            <tr><td><b>focus-visible</b></td><td>키보드 Tab 으로 focus 했을 때만 visible 한 :focus 의 하위 셀렉터. 마우스 클릭 시 outline 표시 방지.</td></tr>
+            <tr><td><b>prefers-reduced-motion</b></td><td>OS "동작 줄이기" 설정. 시스템이 활성화하면 모든 transition / animation duration 을 0.01ms 로 강제.</td></tr>
+            <tr><td><b>JS Block</b></td><td>NocoBase 의 JavaScript 코드 블록. 인라인 스타일 사용 시 시스템 일관성이 깨지므로 <code>.rb-*</code> 헬퍼 클래스 사용 필수.</td></tr>
+            <tr><td><b>component-scope</b></td><td>antd 의 특정 컴포넌트 클래스(예: <code>.ant-modal-body</code>)에 한정해 padding 등을 override 하는 패턴. HB-3 ALLOWED.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+</div>
+
+<script>
+  // Smooth-scroll + active TOC highlight
+  const tocLinks = document.querySelectorAll('.toc a');
+  const sections = [...tocLinks].map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+  function setActive() {
+    const y = window.scrollY + 80;
+    let activeIdx = 0;
+    sections.forEach((s, i) => { if (s && s.offsetTop <= y) activeIdx = i; });
+    tocLinks.forEach((a, i) => a.classList.toggle('is-active', i === activeIdx));
+  }
+  window.addEventListener('scroll', setActive, { passive: true });
+  setActive();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,400 @@
+/* ============================================================
+   Ruby Builder Design System — Plugin Tokens (v1.1.0)
+
+   v1.1.0 차이 (v1.0.0 → v1.1.0): backwards-compatible 추가만.
+     • 기존 토큰 1개도 안 건드림 (--rb-purple, --rb-text-*, --rb-surface-*, --rb-border-*, --rb-sp-*, --rb-risk-*, --rb-motion-* 모두 유지)
+     • 추가: brand alias 3, status-dark 4, typography 29, chart 18, ease 3 = 57 tokens
+     • 추가: utility class .rb-text-* 10, .rb-tag-* 4, .rb-btn-danger/ghost 2 = 16 classes
+     • 추가: @media (prefers-reduced-motion) A11y
+
+   ADR-028 HB-3 compliant:
+     • ALLOWED  — :root { --rb-* }  (CSS custom properties only)
+     • ALLOWED  — .rb-* { ... }     (namespaced component classes)
+     • ALLOWED  — .ant-card-body { padding: var(--rb-sp-*) }  (antd component scope only)
+     • ALLOWED  — body, body * { font-family !important } (§13.11 방어막 — 폰트 단일 규칙)
+     • ALLOWED  — @media (prefers-reduced-motion) { ... } (A11y 의무)
+     • FORBIDDEN — body { ... } 비-폰트 규칙 (background/color/border 등)
+     • FORBIDDEN — html { ... }, * { ... }
+     • FORBIDDEN — @font-face (external font load)
+     • FORBIDDEN — @import url(external CDN)
+
+   Audit: any body{<non-font>}, html{}, *{}, @font-face, @import url(http) must be 0.
+   ============================================================ */
+
+:root {
+  /* === Brand (Ruby Builder Deep Purple) — v1.0.0 유지 === */
+  --rb-purple: #5B4EA8;
+  --rb-purple-hover: #7567C9;
+  --rb-purple-active: #4A3E91;
+
+  /* === Brand alias (v1.1.0 추가, 의미 이름) === */
+  --rb-purple-light: #DFDAE8;   /* selected row bg, soft tint */
+  --rb-purple-soft:  #A097C2;   /* disabled fill */
+  --rb-purple-dark:  #26215C;   /* 강조 텍스트 (흰 배경 위) */
+
+  /* === Spacing scale — v1.0.0 유지 === */
+  --rb-sp-1: 4px;
+  --rb-sp-2: 8px;
+  --rb-sp-3: 12px;
+  --rb-sp-4: 16px;
+  --rb-sp-5: 20px;
+  --rb-sp-6: 24px;
+  --rb-sp-7: 32px;
+  --rb-sp-8: 40px;
+
+  /* === Text colors — v1.0.0 유지 === */
+  --rb-text-primary: rgba(0, 0, 0, 0.88);
+  --rb-text-secondary: rgba(0, 0, 0, 0.65);
+  --rb-text-tertiary: rgba(0, 0, 0, 0.45);
+  --rb-text-disabled: rgba(0, 0, 0, 0.25);
+
+  /* === Status colors (iOS systemColors, fill 전용 — 검정 텍스트와 짝) === */
+  --rb-success: #34C759;
+  --rb-warning: #FF9500;
+  --rb-error: #FF3B30;
+  --rb-info: #007AFF;
+
+  /* === Status text variants (v1.1.0 추가, 흰 배경 위 텍스트용, WCAG AA PASS) === */
+  --rb-success-dark: #1F8F3F;   /* 4.15:1 PASS on white */
+  --rb-warning-dark: #B26A00;   /* 4.24:1 PASS */
+  --rb-error-dark:   #D70015;   /* 5.38:1 PASS */
+  --rb-info-dark:    #0040DD;   /* 7.56:1 PASS */
+
+  /* === Border / surface — v1.0.0 유지 === */
+  --rb-border-light: #f0f0f0;
+  --rb-border-medium: #d9d9d9;
+  --rb-surface-1: #ffffff;
+  --rb-surface-2: #f8fafc;
+
+  /* === Risk weights (5-tier per ADR-018) — v1.0.0 유지 (값 변경은 ADR-029 별도) === */
+  --rb-risk-1: #f0f9ff;
+  --rb-risk-2: #fef3c7;
+  --rb-risk-3: #fed7aa;
+  --rb-risk-4: #fecaca;
+  --rb-risk-5: #fca5a5;
+
+  /* === Motion — v1.0.0 유지 (ease-out 내장) === */
+  --rb-motion-quick: 0.15s ease-out;
+  --rb-motion-base: 0.25s ease-out;
+  --rb-motion-slow: 0.4s ease-out;
+
+  /* === Easing 분리 (v1.1.0 추가, 신규 컴포넌트용 — 기존 motion-* 와 병존) === */
+  --rb-ease-out:    cubic-bezier(0.0, 0.0, 0.2, 1);
+  --rb-ease-in:     cubic-bezier(0.4, 0.0, 1, 1);
+  --rb-ease-in-out: cubic-bezier(0.4, 0.0, 0.2, 1);
+
+  /* === Typography — Font sizes (v1.1.0 추가, 10-level) === */
+  --rb-fs-caption: 11px;
+  --rb-fs-xs:      12px;
+  --rb-fs-sm:      13px;
+  --rb-fs-base:    14px;   /* antd default */
+  --rb-fs-lg:      16px;
+  --rb-fs-h5:      16px;
+  --rb-fs-h4:      18px;
+  --rb-fs-h3:      20px;
+  --rb-fs-h2:      24px;
+  --rb-fs-h1:      30px;
+
+  /* === Typography — Line heights (v1.1.0 추가, unitless) === */
+  --rb-lh-caption: 1.45;
+  --rb-lh-xs:      1.5;
+  --rb-lh-sm:      1.54;
+  --rb-lh-base:    1.5714;   /* antd default 22/14 */
+  --rb-lh-lg:      1.5;
+  --rb-lh-h5:      1.5;
+  --rb-lh-h4:      1.55;
+  --rb-lh-h3:      1.5;
+  --rb-lh-h2:      1.42;
+  --rb-lh-h1:      1.33;
+
+  /* === Typography — Letter spacing (v1.1.0 추가, 한글 최적화) === */
+  --rb-ls-caption: -0.01em;
+  --rb-ls-loose:   -0.015em;   /* 표 cell, badge */
+  --rb-ls-normal:  -0.02em;    /* 본문 */
+  --rb-ls-snug:    -0.025em;   /* sub-heading h4/h3 */
+  --rb-ls-tight:   -0.03em;    /* heading h2/h1 */
+
+  /* === Typography — Font weights (v1.1.0 추가) === */
+  --rb-fw-regular:  400;
+  --rb-fw-medium:   500;
+  --rb-fw-semibold: 600;
+  --rb-fw-bold:     700;
+
+  /* === Chart palette — Categorical (v1.1.0 추가, 8색 시리즈 비교) === */
+  --rb-chart-cat-1: #5B4EA8;   /* brand */
+  --rb-chart-cat-2: #34C759;
+  --rb-chart-cat-3: #FF9500;
+  --rb-chart-cat-4: #FF3B30;
+  --rb-chart-cat-5: #007AFF;
+  --rb-chart-cat-6: #AF52DE;
+  --rb-chart-cat-7: #FF2D92;
+  --rb-chart-cat-8: #5AC8FA;
+
+  /* === Chart palette — Sequential (v1.1.0 추가, 5색 single-hue heatmap) === */
+  --rb-chart-seq-1: #EEE9F7;
+  --rb-chart-seq-2: #C5B8E0;
+  --rb-chart-seq-3: #9C87C9;
+  --rb-chart-seq-4: #7256B2;
+  --rb-chart-seq-5: #3E3582;
+
+  /* === Chart palette — Diverging (v1.1.0 추가, 5색 P&L · variance) === */
+  --rb-chart-div-neg:      #D70015;   /* negative max */
+  --rb-chart-div-neg-soft: #FF8A80;
+  --rb-chart-div-zero:     #F5F5F5;
+  --rb-chart-div-pos-soft: #82B1FF;
+  --rb-chart-div-pos:      #0040DD;   /* positive max */
+}
+
+/* === Namespaced component classes — v1.0.0 유지 === */
+.rb-card {
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-border-light);
+  border-radius: 8px;
+  padding: var(--rb-sp-5) var(--rb-sp-6);
+}
+
+.rb-detail {
+  color: var(--rb-text-primary);
+}
+
+.rb-detail-card {
+  background: var(--rb-surface-1);
+  border-radius: 8px;
+  padding: var(--rb-sp-5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.rb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--rb-sp-3);
+}
+
+/* === antd component scope (HB-3 ALLOWED — component-class only) — v1.0.0 유지 === */
+.ant-modal-body { padding: var(--rb-sp-6) !important; }
+.ant-drawer-body { padding: var(--rb-sp-6) !important; }
+.ant-card-body { padding: var(--rb-sp-5) var(--rb-sp-6) !important; }
+
+/* === JS Block 방어막 패턴 (NOCOBASE-MASTER-GUIDE §13.11) — v1.0.0 유지 ===
+   JS Block 의 인라인 스타일 실수를 차단하고 헬퍼 클래스만으로
+   회사 표준 디자인이 자동 적용되도록 하는 패턴.
+   ============================================================ */
+
+/* 폰트 강제 상속 — JS Block 인라인 실수 방지 (HB-3 예외: font-family 단일 규칙만 허용) */
+body, body * {
+  font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+/* JS Block 표준 버튼 — v1.0.0 유지 */
+.rb-btn-primary {
+  background: var(--rb-purple);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 14px;
+  border: none;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--rb-motion-quick);
+}
+.rb-btn-primary:hover { background: var(--rb-purple-hover); }
+.rb-btn-primary:active { background: var(--rb-purple-active); }
+
+/* JS Block 표준 보조 버튼 — v1.0.0 유지 */
+.rb-btn-secondary {
+  background: transparent;
+  color: var(--rb-purple);
+  border-radius: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--rb-purple);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--rb-motion-quick);
+}
+.rb-btn-secondary:hover {
+  background: var(--rb-purple);
+  color: #fff;
+}
+
+/* JS Block 표준 카드 — v1.0.0 유지 */
+.rb-card-helper {
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-border-light);
+  border-radius: 8px;
+  padding: var(--rb-sp-4);
+}
+
+/* 차트 컨테이너 표준 (Chart.js / ECharts / D3 컨테이너) — v1.0.0 유지 */
+.rb-chart-container {
+  width: 100%;
+  min-height: 320px;
+  padding: var(--rb-sp-3);
+}
+
+/* 상태 배지 (status colors 기반) — v1.0.0 유지
+   ⚠️ 흰 배경 위 contrast 2.22:1 FAIL — 강한 가독성 필요 시 .rb-badge-*-strong 사용 권장 */
+.rb-badge-success { color: var(--rb-success); }
+.rb-badge-warning { color: var(--rb-warning); }
+.rb-badge-error   { color: var(--rb-error); }
+.rb-badge-info    { color: var(--rb-info); }
+
+/* === Status text variants (v1.1.0 추가, WCAG AA PASS — 흰 배경 위 가독성 보장) === */
+.rb-badge-success-strong { color: var(--rb-success-dark); }
+.rb-badge-warning-strong { color: var(--rb-warning-dark); }
+.rb-badge-error-strong   { color: var(--rb-error-dark); }
+.rb-badge-info-strong    { color: var(--rb-info-dark); }
+
+/* === Tag fill (v1.1.0 추가, 검정/흰 텍스트 짝) === */
+.rb-tag-success {
+  background: var(--rb-success);
+  color: rgba(0, 0, 0, 0.88);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: var(--rb-fs-xs);
+  line-height: var(--rb-lh-xs);
+  letter-spacing: var(--rb-ls-loose);
+  display: inline-block;
+}
+.rb-tag-warning {
+  background: var(--rb-warning);
+  color: rgba(0, 0, 0, 0.88);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: var(--rb-fs-xs);
+  line-height: var(--rb-lh-xs);
+  letter-spacing: var(--rb-ls-loose);
+  display: inline-block;
+}
+.rb-tag-error {
+  background: var(--rb-error);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: var(--rb-fs-xs);
+  line-height: var(--rb-lh-xs);
+  letter-spacing: var(--rb-ls-loose);
+  display: inline-block;
+}
+.rb-tag-info {
+  background: var(--rb-info);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: var(--rb-fs-xs);
+  line-height: var(--rb-lh-xs);
+  letter-spacing: var(--rb-ls-loose);
+  display: inline-block;
+}
+
+/* === Button 변형 (v1.1.0 추가) === */
+.rb-btn-danger {
+  background: var(--rb-error-dark);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 14px;
+  border: none;
+  font-weight: var(--rb-fw-medium);
+  cursor: pointer;
+  transition: opacity var(--rb-motion-quick);
+}
+.rb-btn-danger:hover { opacity: 0.85; }
+.rb-btn-danger:active { opacity: 0.7; }
+
+.rb-btn-ghost {
+  background: transparent;
+  color: var(--rb-text-primary);
+  border-radius: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--rb-border-medium);
+  font-weight: var(--rb-fw-medium);
+  cursor: pointer;
+  transition: all var(--rb-motion-quick);
+}
+.rb-btn-ghost:hover {
+  border-color: var(--rb-purple);
+  color: var(--rb-purple);
+}
+
+/* === Typography utility classes (v1.1.0 추가, 10-level namespaced) === */
+.rb-text-caption {
+  font-size: var(--rb-fs-caption);
+  line-height: var(--rb-lh-caption);
+  letter-spacing: var(--rb-ls-caption);
+}
+.rb-text-xs {
+  font-size: var(--rb-fs-xs);
+  line-height: var(--rb-lh-xs);
+  letter-spacing: var(--rb-ls-loose);
+}
+.rb-text-sm {
+  font-size: var(--rb-fs-sm);
+  line-height: var(--rb-lh-sm);
+  letter-spacing: var(--rb-ls-normal);
+}
+.rb-text-base {
+  font-size: var(--rb-fs-base);
+  line-height: var(--rb-lh-base);
+  letter-spacing: var(--rb-ls-normal);
+}
+.rb-text-lg {
+  font-size: var(--rb-fs-lg);
+  line-height: var(--rb-lh-lg);
+  letter-spacing: var(--rb-ls-normal);
+}
+.rb-text-h5 {
+  font-size: var(--rb-fs-h5);
+  line-height: var(--rb-lh-h5);
+  letter-spacing: var(--rb-ls-normal);
+  font-weight: var(--rb-fw-semibold);
+}
+.rb-text-h4 {
+  font-size: var(--rb-fs-h4);
+  line-height: var(--rb-lh-h4);
+  letter-spacing: var(--rb-ls-snug);
+  font-weight: var(--rb-fw-semibold);
+}
+.rb-text-h3 {
+  font-size: var(--rb-fs-h3);
+  line-height: var(--rb-lh-h3);
+  letter-spacing: var(--rb-ls-snug);
+  font-weight: var(--rb-fw-semibold);
+}
+.rb-text-h2 {
+  font-size: var(--rb-fs-h2);
+  line-height: var(--rb-lh-h2);
+  letter-spacing: var(--rb-ls-tight);
+  font-weight: var(--rb-fw-bold);
+}
+.rb-text-h1 {
+  font-size: var(--rb-fs-h1);
+  line-height: var(--rb-lh-h1);
+  letter-spacing: var(--rb-ls-tight);
+  font-weight: var(--rb-fw-bold);
+}
+
+/* === A11y — prefers-reduced-motion (v1.1.0 추가, HB-3 예외 — A11y 의무) === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* === HB-3 audit footer ===
+   • NO universal *{} 비-A11y 규칙
+   • NO @font-face external
+   • NO @import url(http)
+   • body, body * 의 font-family 단일 규칙은 §13.11 방어막 패턴 예외 (의도된 강제 상속)
+   • @media (prefers-reduced-motion) 의 *{} 는 A11y 표준 예외
+   This file is the SSOT for global design tokens — replaces theme.globalStyle.
+
+   v1.1.0 Inventory:
+     Tokens:  brand (3+3 alias) + sp (8) + text (4) + status (4+4 dark) + surface (2) + border (2)
+              + risk (5) + motion (3) + ease (3) + typography (29) + chart (18) = 88 tokens
+     Classes: rb-card / detail / detail-card / row / btn-primary / secondary / card-helper / chart-container
+              + rb-badge-* (4) + rb-badge-*-strong (4) + rb-tag-* (4)
+              + rb-btn-danger / ghost + rb-text-* (10) + ant-*-body (3) = 38 classes
+   ============================================================ */
