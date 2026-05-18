@@ -1,0 +1,23 @@
+{
+    "schema":  "rbds-manifest/1",
+    "version":  "rbds-80703D48004F",
+    "token_label":  "see tokens.css header (advisory only; sha256 is authoritative)",
+    "generated":  "2026-05-18",
+    "authority":  "docs/adr/ADR-038-cross-env-design-ssot-sync.md",
+    "writer":  "lucy (orchestrator) - Koln decision, ADR-029 D2 write authority",
+    "note":  "External claude.ai is READ-ONLY consumer via published GitHub Pages. It echoes version into pages frontmatter key #12 design_book_version. Lucy G10 cross-checks.",
+    "files":  {
+                  "tokens.css":  {
+                                     "sha256":  "80703D48004F2B28D41EEA5B1A9FD05D008747CD2394FD8601185065C6B6CD30",
+                                     "role":  "design token SSOT export copy (ADR-029 D2)"
+                                 },
+                  "index.html":  {
+                                     "sha256":  "F843828796DB42FAA7D690BD639CC6245382FBCB2B1FDC8ADFCC65FD32799281",
+                                     "role":  "visual guide; carries \u003cmeta name=rb-design-version\u003e"
+                                 },
+                  "components-gallery.html":  {
+                                                  "sha256":  "FF0AE45FDCE1DE4C5018C5B84F27312C97BB86D86BB39B33F5F6F2C3C6BED8E5",
+                                                  "role":  "component 9-state matrix (external AI visual ref)"
+                                              }
+              }
+}

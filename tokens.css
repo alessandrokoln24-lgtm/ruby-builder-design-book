@@ -1,8 +1,15 @@
 /* ============================================================
-   Ruby Builder Design System — Plugin Tokens (v1.1.0)
+   Ruby Builder Design System — Plugin Tokens (v1.2.0)
+
+   v1.2.0 차이 (v1.1.0 → v1.2.0): backwards-compatible 추가만.
+     • 기존 토큰/클래스 1개도 안 건드림 (v1.0.0 + v1.1.0 100% 보존)
+     • 추가: @font-face Pretendard Variable (local webpack-bundled woff2, ~2MB)
+            → 사용자 OS 설치 불필요 + 외부 CDN 의존 0 (HB-5 영구 준수)
+            → SIL OFL 1.1 라이센스 (LICENSE-OFL.txt 동봉)
+     • 추가 ADR: ADR-031 (Pretendard 폰트 정식 번들 결정)
+     • Roadmap derive_from: D-010 트랙
 
    v1.1.0 차이 (v1.0.0 → v1.1.0): backwards-compatible 추가만.
-     • 기존 토큰 1개도 안 건드림 (--rb-purple, --rb-text-*, --rb-surface-*, --rb-border-*, --rb-sp-*, --rb-risk-*, --rb-motion-* 모두 유지)
      • 추가: brand alias 3, status-dark 4, typography 29, chart 18, ease 3 = 57 tokens
      • 추가: utility class .rb-text-* 10, .rb-tag-* 4, .rb-btn-danger/ghost 2 = 16 classes
      • 추가: @media (prefers-reduced-motion) A11y
@@ -13,13 +20,29 @@
      • ALLOWED  — .ant-card-body { padding: var(--rb-sp-*) }  (antd component scope only)
      • ALLOWED  — body, body * { font-family !important } (§13.11 방어막 — 폰트 단일 규칙)
      • ALLOWED  — @media (prefers-reduced-motion) { ... } (A11y 의무)
+     • ALLOWED  — @font-face (LOCAL webpack-bundled font only — ADR-028 HB-3 line 76)
      • FORBIDDEN — body { ... } 비-폰트 규칙 (background/color/border 등)
      • FORBIDDEN — html { ... }, * { ... }
-     • FORBIDDEN — @font-face (external font load)
-     • FORBIDDEN — @import url(external CDN)
+     • FORBIDDEN — @font-face url(external CDN)  ← HB-5 위반
+     • FORBIDDEN — @import url(external CDN)     ← HB-5 위반
 
-   Audit: any body{<non-font>}, html{}, *{}, @font-face, @import url(http) must be 0.
+   Audit: any body{<non-font>}, html{}, *{}, @font-face url(http*://...), @import url(http) must be 0.
    ============================================================ */
+
+/* === Pretendard Variable Font (v1.2.0 — D-010 트랙) ===
+   - Local webpack bundle (HB-5 영구 준수, no external CDN)
+   - Variable font: weight 45~920 무단계 (Light 300 ~ Black 900 커버)
+   - License: SIL OFL 1.1 — assets/fonts/LICENSE-OFL.txt
+   - Size: ~2MB woff2 (otf 9.5MB 대비 79% 절감)
+   - font-display: swap — FOUT 방지 (사용자 체감 빠름) */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('../assets/fonts/PretendardVariable.woff2') format('woff2-variations'),
+       url('../assets/fonts/PretendardVariable.woff2') format('woff2');
+}
 
 :root {
   /* === Brand (Ruby Builder Deep Purple) — v1.0.0 유지 === */

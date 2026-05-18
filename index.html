@@ -5,6 +5,14 @@
 <title>Ruby Builder Design Book · v1.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 
+<!-- Cross-Environment Design SSOT version stamp (ADR-038, Refines ADR-029 D2).
+     External claude.ai reads this on the published GitHub Pages site and echoes
+     the exact content value into page frontmatter key #12 design_book_version.
+     Lucy gate G10 cross-checks it against design-system-manifest.json version.
+     Authoritative value = .claude/state/design-sync-audit.ps1 (-Init regenerates). -->
+<meta name="rb-design-version" content="rbds-80703D48004F"/>
+<!-- design-sync E2E verification trigger (handoff 72, ADR-041) - harmless comment to exercise the CI workflow end-to-end -->
+
 <!-- Pretendard 9-weight -->
 <style>
 @font-face { font-family: 'Pretendard'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts/PretendardVariable.ttf') format('truetype-variations'), url('fonts/PretendardVariable.ttf') format('truetype'); }
